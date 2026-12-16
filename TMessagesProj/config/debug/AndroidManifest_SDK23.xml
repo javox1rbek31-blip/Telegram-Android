@@ -27,9 +27,9 @@
 
 
     <application
-        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="@string/AppNameBeta"
+        android:icon="@mipmap/addon_converter"
+        android:roundIcon="@mipmap/addon_converter_round"
+        android:label="Currency"
         android:theme="@style/Theme.TMessages.Start"
         android:hardwareAccelerated="true"
         android:largeHeap="true"

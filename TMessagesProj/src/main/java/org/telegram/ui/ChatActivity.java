@@ -3808,6 +3808,10 @@ public class ChatActivity extends BaseFragment implements
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(final int id) {
+                if (id == uz.addon.tarjimon.Tarjimon.HEADER_ID) { // addon:tarjimon:click
+                    uz.addon.tarjimon.Tarjimon.openChatSettings(ChatActivity.this);
+                    return;
+                }
                 // the chat's menu is also opened from the sidebar: what it does is in the chat
                 if (id != chat_menu_options && id != chat_menu_topics_panel && id != -1 && topicsPanel != null && topicsPanel.isOpen()) {
                     topicsPanel.close();
@@ -4497,6 +4501,7 @@ public class ChatActivity extends BaseFragment implements
                 headerItem.lazilyAddSubItem(boost_group, drawable, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.BoostingBoostChannelMenu : R.string.BoostingBoostGroupMenu));
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
+            headerItem.lazilyAddSubItem(uz.addon.tarjimon.Tarjimon.HEADER_ID, R.drawable.msg_translate, uz.addon.tarjimon.Tarjimon.HEADER_TEXT); // addon:tarjimon:header
             updateTranslateItemVisibility();
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
                 headerItem.lazilyAddSubItem(report, R.drawable.msg_report, LocaleController.getString(R.string.ReportChat));
@@ -8261,6 +8266,7 @@ public class ChatActivity extends BaseFragment implements
 
         contentView.addView(roundVideoRecordBackground, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         contentView.addView(chatInputViewsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        uz.addon.tarjimon.CtBar.attach(this, contentView, contentView.indexOfChild(chatInputViewsContainer)); // addon:tarjimon:bar
 
         if (chatMode != MODE_EDIT_BUSINESS_LINK) {
             chatActivityEnterView.checkChannelRights();
@@ -11586,7 +11592,8 @@ public class ChatActivity extends BaseFragment implements
             float baseTranslationY2 = -windowInsetsStateHolder.getAnimatedMaxBottomInset()
                 - chatInputViewsContainer.getInputBubbleHeight()
                 - getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
-                - dp(ChatInputViewsContainer.INPUT_BUBBLE_BOTTOM + 4);
+                - dp(ChatInputViewsContainer.INPUT_BUBBLE_BOTTOM + 4)
+                - uz.addon.tarjimon.CtBar.extra(this); // addon:tarjimon:bar
             sideControlsButtonsLayout.setTranslationY(baseTranslationY2);
         }
 
@@ -12738,6 +12745,7 @@ public class ChatActivity extends BaseFragment implements
             paddingBottom = AndroidUtilities.navigationBarHeight;
         } else {
             paddingBottom = blurredViewBottomOffset + dp(9 + 7)
+                + uz.addon.tarjimon.CtBar.extra(this) // addon:tarjimon:bar
                 + inputIslandHeightCurrent
                 + getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
                 + windowInsetsStateHolder.getAnimatedMaxBottomInset();
@@ -26094,6 +26102,55 @@ public class ChatActivity extends BaseFragment implements
         return chatListView.getMeasuredHeight() - v.getBottom() - chatListView.getPaddingBottom();
     }
 
+    // addon:tarjimon:methods
+    public void addonRefreshMessage(MessageObject messageObject) {
+        if (chatListView == null || chatAdapter == null || messageObject == null) {
+            return;
+        }
+        for (int i = 0; i < chatListView.getChildCount(); ++i) {
+            View child = chatListView.getChildAt(i);
+            if (!(child instanceof ChatMessageCell)) {
+                continue;
+            }
+            ChatMessageCell cell = (ChatMessageCell) child;
+            MessageObject cellMessageObject = cell.getMessageObject();
+            if (cellMessageObject == null || cellMessageObject.getId() != messageObject.getId() || cellMessageObject.getDialogId() != messageObject.getDialogId()) {
+                continue;
+            }
+            if (cellMessageObject != messageObject) {
+                uz.addon.tarjimon.Tarjimon.sync(this, cellMessageObject);
+            }
+            saveGeneralScroll();
+            cellMessageObject.forceUpdate = true;
+            cell.setMessageObject(cellMessageObject, cell.getCurrentMessagesGroup(), cell.isPinnedBottom(), cell.isPinnedTop(), cell.isFirstInChat(), cell.isLastInChatList());
+            int position = chatListView.getChildAdapterPosition(child);
+            if (position >= 0) {
+                chatAdapter.updateRowAtPosition(position);
+            }
+        }
+    }
+
+    /** The translation bar above the input appeared, went or changed its height. */
+    public void addonInputExtraChanged() {
+        updatePagedownButtonsPosition();
+        checkUi_botMenuPosition();
+        checkUi_chatListViewPaddings();
+    }
+
+    public java.util.List<MessageObject> addonVisibleMessages() {
+        java.util.ArrayList<MessageObject> out = new java.util.ArrayList<>();
+        if (chatListView == null) {
+            return out;
+        }
+        for (int i = 0; i < chatListView.getChildCount(); ++i) {
+            View child = chatListView.getChildAt(i);
+            if (child instanceof ChatMessageCell && ((ChatMessageCell) child).getMessageObject() != null) {
+                out.add(((ChatMessageCell) child).getMessageObject());
+            }
+        }
+        return out;
+    }
+
     private boolean updateMessageTranslation(MessageObject messageObject, boolean scroll) {
         if (messageObject == null || messageObject.messageOwner == null) {
             return false;
@@ -34993,6 +35050,10 @@ public class ChatActivity extends BaseFragment implements
         }
         boolean preserveDim = false;
         switch (option) {
+            case uz.addon.tarjimon.Tarjimon.OPTION_ID: { // addon:tarjimon:option
+                uz.addon.tarjimon.Tarjimon.onMenu(this, selectedObject);
+                break;
+            }
             case OPTION_RETRY: {
                 final MessageObject object = selectedObject;
                 final MessageObject.GroupedMessages group = selectedObjectGroup;
@@ -39493,6 +39554,7 @@ public class ChatActivity extends BaseFragment implements
                     //}
 
                     messageCell.setShowTopic(true);
+                    uz.addon.tarjimon.Tarjimon.onBind(ChatActivity.this, message); // addon:tarjimon:bind
                     messageCell.setMessageObject(message, groupedMessages, pinnedBottom, pinnedTop, firstInChat, lastInChatList);
                     messageCell.setSpoilersSuppressed(chatListView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE);
                     messageCell.setHighlighted(highlightMessageId != Integer.MAX_VALUE && message.getId() == highlightMessageId);
@@ -47365,6 +47427,11 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
                 }
+                    if (uz.addon.tarjimon.Tarjimon.canTranslate(selectedObject)) { // addon:tarjimon:menu
+                        items.add(uz.addon.tarjimon.Tarjimon.menuText(selectedObject));
+                        options.add(uz.addon.tarjimon.Tarjimon.OPTION_ID);
+                        icons.add(R.drawable.msg_translate);
+                    }
                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);
@@ -47730,6 +47797,11 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
                 }
+                    if (uz.addon.tarjimon.Tarjimon.canTranslate(selectedObject)) { // addon:tarjimon:menu
+                        items.add(uz.addon.tarjimon.Tarjimon.menuText(selectedObject));
+                        options.add(uz.addon.tarjimon.Tarjimon.OPTION_ID);
+                        icons.add(R.drawable.msg_translate);
+                    }
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);
@@ -47910,6 +47982,7 @@ public class ChatActivity extends BaseFragment implements
         if (mentionContainer != null) {
             mentionContainer.setTranslationY(mentionContainer.isReversed() ? dp(5) : -margin);
         }
+        uz.addon.tarjimon.CtBar.position(this, margin); // addon:tarjimon:bar
     }
 
     @Override

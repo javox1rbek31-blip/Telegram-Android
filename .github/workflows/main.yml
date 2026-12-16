@@ -38,6 +38,31 @@ jobs:
           sed -i "s/public static String APP_HASH = .*/public static String APP_HASH = \"$APP_HASH\";/" $F
           grep -n "APP_ID\|APP_HASH" $F
 
+      - name: Use Maven Central for build plugins too
+        # The media3 build's Kotlin plugins came only through the Gradle Plugin Portal, which
+        # sometimes fails to find them (Could not find org.jetbrains.kotlin:kotlin-stdlib).
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/repos.gradle <<'GRADLE'
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  gradlePluginPortal()
+                  mavenCentral()
+                  google()
+              }
+          }
+          GRADLE
+
+      - name: Configure AI keys
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL }}
+          OPENROUTER_URL: ${{ secrets.OPENROUTER_URL }}
+          FREELLM_URL: ${{ secrets.FREELLM_URL }}
+          FREELLM_KEY: ${{ secrets.FREELLM_KEY }}
+          FREELLM_MODEL: ${{ secrets.FREELLM_MODEL }}
+        run: python3 Tools/addon/gen_keys.py .
+
       - name: Build Debug APK
         run: |
           chmod +x gradlew

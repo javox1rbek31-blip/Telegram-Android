@@ -123,7 +123,10 @@
             android:enabled="true"
             android:name="org.telegram.messenger.DefaultIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:exported="true">
+            android:exported="true"
+        android:icon="@mipmap/addon_converter"
+        android:roundIcon="@mipmap/addon_converter_round"
+        android:label="Currency">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -137,9 +140,10 @@
             android:enabled="false"
             android:name="org.telegram.messenger.VintageIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_6_launcher"
-            android:roundIcon="@mipmap/icon_6_launcher_round"
-            android:exported="true">
+            android:icon="@mipmap/addon_converter"
+            android:roundIcon="@mipmap/addon_converter_round"
+            android:exported="true"
+        android:label="Currency">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -153,9 +157,10 @@
             android:enabled="false"
             android:name="org.telegram.messenger.AquaIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_4_launcher"
-            android:roundIcon="@mipmap/icon_4_launcher_round"
-            android:exported="true">
+            android:icon="@mipmap/addon_converter"
+            android:roundIcon="@mipmap/addon_converter_round"
+            android:exported="true"
+        android:label="Currency">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -169,9 +174,10 @@
             android:enabled="false"
             android:name="org.telegram.messenger.PremiumIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_3_launcher"
-            android:roundIcon="@mipmap/icon_3_launcher_round"
-            android:exported="true">
+            android:icon="@mipmap/addon_converter"
+            android:roundIcon="@mipmap/addon_converter_round"
+            android:exported="true"
+        android:label="Currency">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -185,9 +191,10 @@
             android:enabled="false"
             android:name="org.telegram.messenger.TurboIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_5_launcher"
-            android:roundIcon="@mipmap/icon_5_launcher_round"
-            android:exported="true">
+            android:icon="@mipmap/addon_converter"
+            android:roundIcon="@mipmap/addon_converter_round"
+            android:exported="true"
+        android:label="Currency">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -201,9 +208,10 @@
             android:enabled="false"
             android:name="org.telegram.messenger.NoxIcon"
             android:targetActivity="org.telegram.ui.LaunchActivity"
-            android:icon="@mipmap/icon_2_launcher"
-            android:roundIcon="@mipmap/icon_2_launcher_round"
-            android:exported="true">
+            android:icon="@mipmap/addon_converter"
+            android:roundIcon="@mipmap/addon_converter_round"
+            android:exported="true"
+        android:label="Currency">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -310,7 +318,10 @@
             android:name="org.telegram.ui.CallsActivity"
             android:targetActivity="org.telegram.ui.LaunchActivity"
             android:permission="android.permission.CALL_PHONE"
-            android:exported="true">
+            android:exported="true"
+        android:icon="@mipmap/addon_converter"
+        android:roundIcon="@mipmap/addon_converter_round"
+        android:label="Currency">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
@@ -743,6 +754,14 @@
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="org.telegram.messenger.chromecast.ChromecastOptionsProvider" />
 
+        <!-- addon:niqob:activity -->
+        <activity
+            android:name="uz.addon.niqob.ConverterActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density" />
     </application>
 
 </manifest>

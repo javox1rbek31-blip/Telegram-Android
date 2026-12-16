@@ -11767,6 +11767,9 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {
+        if (uz.addon.tarjimon.Tarjimon.interceptSend(this, () -> sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, allowConfirm))) { // addon:tarjimon:send
+            return false;
+        }
         final boolean allowConfirmFinal = allowConfirm && !animatorEphemeralMessageVisibility.getValue();
 
         final Runnable send = () -> {
