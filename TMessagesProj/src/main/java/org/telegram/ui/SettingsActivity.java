@@ -806,6 +806,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
         items.add(SettingCell.Factory.of(uz.addon.ai.AiChatActivity.SETTINGS_ID, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_bot, "AI", "Sun'iy intellekt bilan suhbat")); // addon:ai:item
         items.add(SettingCell.Factory.of(uz.addon.sozlama.SozlamaActivity.SETTINGS_ID, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg_secret, "Maxfiylik va qo‘shimchalar", "Kirish kodi, arvoh rejimi va boshqalar")); // addon:sozlama:item
+        items.add(SettingCell.Factory.of(77103, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.msg_contacts, getString(R.string.Contacts))); // addon:contacts:item (Contacts left the bottom tabs)
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -916,6 +917,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case uz.addon.sozlama.SozlamaActivity.SETTINGS_ID: // addon:sozlama:open
                 presentSettingFragment(new uz.addon.sozlama.SozlamaActivity());
                 break;
+            case 77103: { // addon:contacts:open
+                Bundle cargs = new Bundle();
+                cargs.putBoolean("needPhonebook", true);
+                presentSettingFragment(new ContactsActivity(cargs));
+                break;
+            }
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;

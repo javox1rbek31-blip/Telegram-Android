@@ -132,6 +132,21 @@ public class AiChatActivity extends BaseFragment {
         super();
     }
 
+    /** Shown as a page of the bottom tabs (in place of Contacts). */
+    public interface TabsHost {
+        void setTabsVisible(boolean visible);
+    }
+
+    private boolean inTabs;
+    private TabsHost tabsHost;
+    private boolean tabsShown = true;
+
+    public AiChatActivity(TabsHost host) {
+        super();
+        inTabs = true;
+        tabsHost = host;
+    }
+
     public AiChatActivity(String chatId) {
         super();
         this.chatId = chatId;
@@ -162,13 +177,13 @@ public class AiChatActivity extends BaseFragment {
         AiStore.load();
         if (chatId != null && AiStore.get(chatId) == null) chatId = null;
 
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        if (!inTabs) actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
-                    finishFragment();
+                    if (!inTabs) finishFragment();
                 } else if (id == MENU_LIST) {
                     presentFragment(new AiChatsActivity(AiChatActivity.this));
                 } else if (id == MENU_NEW) {
@@ -215,7 +230,7 @@ public class AiChatActivity extends BaseFragment {
         scrollView.addView(list, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         emptyView = makeEmptyView(context);
-        listBox.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 32, 0, 32, 0));
+        listBox.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 20, 0, 20, 0));
 
         column.addView(makeInputIsland(context), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 7, 0, 7, 9));
 
@@ -242,30 +257,79 @@ public class AiChatActivity extends BaseFragment {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(20), dp(18), dp(20), dp(18));
-        box.setBackground(Theme.createRoundRectDrawable(dp(18), Theme.getColor(Theme.key_chat_serviceBackground)));
 
-        ImageView icon = new ImageView(context);
-        icon.setImageResource(R.drawable.msg_bot);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_serviceText), PorterDuff.Mode.SRC_IN));
-        box.addView(icon, LayoutHelper.createLinear(44, 44, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
+        OrbView orb = new OrbView(context);
+        box.addView(orb, LayoutHelper.createLinear(150, 150, Gravity.CENTER_HORIZONTAL));
 
+        String name = null;
+        try {
+            org.telegram.tgnet.TLRPC.User me = org.telegram.messenger.UserConfig.getInstance(currentAccount).getCurrentUser();
+            if (me != null) name = me.first_name;
+        } catch (Throwable ignored) {
+        }
         TextView title = new TextView(context);
-        title.setText("AI bilan suhbat");
+        title.setText(TextUtils.isEmpty(name) ? "Salom!" : "Salom, " + name + "!");
         title.setTypeface(AndroidUtilities.bold());
-        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24);
         title.setTextColor(Theme.getColor(Theme.key_chat_serviceText));
         title.setGravity(Gravity.CENTER);
-        box.addView(title, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        title.setShadowLayer(dp(6), 0, dp(1), 0x40000000);
+        box.addView(title, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 4, 0, 0));
 
         TextView sub = new TextView(context);
-        sub.setText("Savolingizni yozing yoki rasm yuboring.\nJavobni AI yozadi.");
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        sub.setText("Bugun nimada yordam beray?");
+        sub.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         sub.setTextColor(Theme.getColor(Theme.key_chat_serviceText));
+        sub.setAlpha(0.85f);
         sub.setGravity(Gravity.CENTER);
-        sub.setLineSpacing(dp(2), 1f);
-        box.addView(sub, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 0));
+        sub.setShadowLayer(dp(6), 0, dp(1), 0x40000000);
+        box.addView(sub, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 6, 0, 18));
+
+        String[][] ideas = {
+                {"✍️", "Xat yozib ber", "Menga xat yozishda yordam ber: "},
+                {"🌐", "Tarjima qil", "Shu matnni ruschaga tarjima qil: "},
+                {"💡", "G‘oya ber", "Menga shu haqida qiziqarli g‘oyalar ber: "},
+                {"📷", "Rasmni tushuntir", null},
+        };
+        for (int row = 0; row < 2; row++) {
+            LinearLayout line = new LinearLayout(context);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            for (int col = 0; col < 2; col++) {
+                final String[] idea = ideas[row * 2 + col];
+                LinearLayout card = new LinearLayout(context);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setPadding(dp(14), dp(12), dp(14), dp(12));
+                card.setBackground(Theme.createRoundRectDrawable(dp(18), Theme.getColor(Theme.key_chat_serviceBackground)));
+                TextView em = new TextView(context);
+                em.setText(idea[0]);
+                em.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
+                card.addView(em);
+                TextView lbl = new TextView(context);
+                lbl.setText(idea[1]);
+                lbl.setTypeface(AndroidUtilities.bold());
+                lbl.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                lbl.setTextColor(Theme.getColor(Theme.key_chat_serviceText));
+                lbl.setSingleLine(true);
+                card.addView(lbl, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
+                uz.addon.common.Press.apply(card, 0.95f);
+                card.setOnClickListener(v -> {
+                    if (idea[2] == null) {
+                        pickPhoto();
+                        return;
+                    }
+                    if (input == null) return;
+                    input.setText(idea[2]);
+                    input.setSelection(input.length());
+                    input.requestFocus();
+                    AndroidUtilities.showKeyboard(input);
+                });
+                line.addView(card, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, col == 0 ? 0 : 5, 0, col == 0 ? 5 : 0, 0));
+            }
+            box.addView(line, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, row == 0 ? 0 : 10, 0, 0));
+        }
+        box.setAlpha(0f);
+        box.setTranslationY(dp(16));
+        box.animate().alpha(1f).translationY(0).setStartDelay(60).setDuration(420).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
         return box;
     }
 
@@ -373,6 +437,17 @@ public class AiChatActivity extends BaseFragment {
         root.getLocationInWindow(loc);
         int below = Math.max(0, root.getRootView().getHeight() - (loc[1] + root.getHeight())); // already off this screen
         int bottom = Math.max(0, covered - below);
+        if (inTabs) {
+            // the tab bar sits over this page; while typing it steps aside for the keyboard
+            boolean ime = Build.VERSION.SDK_INT >= 30
+                    ? insets.isVisible(WindowInsets.Type.ime())
+                    : insets.getSystemWindowInsetBottom() > dp(120);
+            if (!ime) bottom += dp(org.telegram.ui.DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
+            if (tabsHost != null && tabsShown == ime) {
+                tabsShown = !ime;
+                tabsHost.setTabsVisible(!ime);
+            }
+        }
         if (column.getPaddingBottom() != bottom) {
             column.setPadding(0, 0, 0, bottom);
             scrollToEnd(false);
@@ -838,6 +913,12 @@ public class AiChatActivity extends BaseFragment {
         tv.setMaxWidth((int) (Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y) * 0.8f));
         b.addView(tv, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
+        ImageView dots = new ImageView(context);
+        dots.setImageDrawable(new TypingDots(Theme.getColor(Theme.key_chat_inTimeText)));
+        dots.setVisibility(View.GONE);
+        b.addView(dots, LayoutHelper.createLinear(48, 28, Gravity.CENTER_VERTICAL, 4, 2, 4, 2));
+        uz.addon.common.Press.apply(b, 0.97f);
+
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = m.mine ? Gravity.RIGHT : Gravity.LEFT;
         lp.setMargins(dp(m.mine ? 56 : 8), dp(2), dp(m.mine ? 8 : 56), dp(2));
@@ -873,9 +954,12 @@ public class AiChatActivity extends BaseFragment {
         } else {
             pic.setVisibility(View.GONE);
         }
+        View dots = b.getChildAt(2);
+        boolean waiting = writingNow && AiStore.isEmptyText(m.text);
+        dots.setVisibility(waiting ? View.VISIBLE : View.GONE);
         CharSequence shownText;
-        if (writingNow && AiStore.isEmptyText(m.text)) {
-            shownText = "yozmoqda…";
+        if (waiting) {
+            shownText = "";
         } else if (m.failed) {
             shownText = m.text + (last ? "\nQayta urinish uchun bosing." : "");
         } else if (m.mine) {

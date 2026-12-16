@@ -636,6 +636,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         REPLIES(R.raw.tab_reply, R.raw.tab_reply_reverse),
         WALLET(R.raw.tab_wallet, R.raw.tab_wallet_reverse),
         LINK(TabAnimationType.STATIC, R.drawable.tabs_link_24),
+        AI(TabAnimationType.STATIC, R.drawable.tabs_ai_24), // addon:ai:tab
         ARTICLE(R.raw.tab_article, R.raw.tab_article_reverse),
         GRAM(R.raw.gram, R.raw.gram_reverse),
 
@@ -686,6 +687,11 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             this.endFrameEnd = -1;
             this.iconStatic = -1;
         }
+    }
+
+    /** addon: a tab whose name is not a string resource */
+    public void setLabel(CharSequence label) {
+        textView.setText(label);
     }
 
     public void setTabAnimation(TabAnimation animation) {

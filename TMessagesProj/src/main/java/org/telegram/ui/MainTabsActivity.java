@@ -96,6 +96,8 @@ import me.vkryl.android.animator.FactorAnimator;
 public class MainTabsActivity extends ViewPagerActivity implements NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target {
 
     public static final int TABS_COUNT = 4;
+    /** addon: the AI page stands where Contacts was; Contacts open from a long press on it and from Settings. */
+    public static final boolean ADDON_AI_TAB = true;
     /**
      * The first two pages follow the news_feed app config: News, Chats when it lets this user have News; Chats, Contacts
      * when it doesn't. The app starts at Chats either way ({@link #getStartPosition}).
@@ -340,6 +342,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (tabsView == null || tabs[INDEX_CONTACTS] == null) {
             return;
         }
+        if (ADDON_AI_TAB) { // addon:ai:tab — the AI tab has no contacts badge
+            tabs[INDEX_CONTACTS].setCounter(null, true, false);
+            return;
+        }
         if (newsTabShown) {
             tabs[INDEX_CONTACTS].setCounter(null, true, false);
             return;
@@ -376,7 +382,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs = new GlassTabView[INDEX_PROFILE + 1];
         tabs[INDEX_CHATS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CHATS, R.string.MainTabsChats);
         tabs[INDEX_NEWS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.NEWS, R.string.NewsTitle);
-        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CONTACTS, R.string.MainTabsContacts);
+        tabs[INDEX_CONTACTS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.AI, R.string.MainTabsContacts); // addon:ai:tab — AI in place of Contacts
+        tabs[INDEX_CONTACTS].setLabel("AI");
         tabs[INDEX_SETTINGS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.SETTINGS, R.string.Settings);
         tabs[INDEX_CALLS] = GlassTabView.createMainTab(context, resourceProvider, GlassTabView.TabAnimation.CALLS, R.string.MainTabsCalls);
         tabs[INDEX_PROFILE] = GlassTabView.createAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
@@ -483,6 +490,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public boolean openContactsSelector(View anchor) {
         if (getContext() == null || getParentActivity() == null) return false;
         final ItemOptions o = ItemOptions.makeOptions(this, anchor);
+        if (ADDON_AI_TAB) { // addon:ai:tab — Contacts now open from here
+            o.add(R.drawable.msg_contacts, getString(R.string.Contacts), () -> {
+                Bundle args = new Bundle();
+                args.putBoolean("needPhonebook", true);
+                presentFragment(new ContactsActivity(args));
+            });
+        }
         o.add(R.drawable.msg_contact_add, getString(R.string.NewContact), () -> {
             new NewContactBottomSheet(this, getContext()).show();
         });
@@ -887,6 +901,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (position == positionNewsOrContacts()) {
             if (newsTabShown) {
                 return new NewsActivity();
+            }
+            if (ADDON_AI_TAB) { // addon:ai:tab
+                return new uz.addon.ai.AiChatActivity(this::setTabsVisibleByTab);
             }
             Bundle args = new Bundle();
             args.putBoolean("needPhonebook", true);
