@@ -57,6 +57,8 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.FINGERPRINT, "Barmoq izi bilan kirish", "Currency’da natijani bosib turing"));
         SECTIONS.add(new Row(Opt.SHAKE_HIDE, "Silkitganda yashirish", "Telefonni ikki marta silkitsangiz Currency ochiladi"));
         SECTIONS.add(new Row(Opt.INTRUDER, "Noto‘g‘ri kodda rasm olish", "Ikkinchi noto‘g‘ri koddan keyin old kamera rasmi ilova galereyasiga tushadi"));
+        SECTIONS.add("Tarjima");
+        SECTIONS.add(new Row(Opt.TG_TRANSLATE, "Telegram’ning o‘z tarjimasi", "Yoqilsa Telegram tarjima qiladi, o‘chiq bo‘lsa AI tarjima qiladi"));
     }
 
     private LinearLayout list;

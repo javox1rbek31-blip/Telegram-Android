@@ -35,6 +35,7 @@ public final class Opt {
     public static final String PRAYER_WEATHER = "prayer_weather"; // 57
     public static final String TONE_CHECK = "tone_check";         // 65
     public static final String PRIVATE_GALLERY = "private_gallery"; // downloads go to the app's own gallery
+    public static final String TG_TRANSLATE = "tg_translate";     // translate with Telegram's own translator, not AI
 
     private static SharedPreferences p() {
         return ApplicationLoader.applicationContext.getSharedPreferences("addon_opts", Context.MODE_PRIVATE);

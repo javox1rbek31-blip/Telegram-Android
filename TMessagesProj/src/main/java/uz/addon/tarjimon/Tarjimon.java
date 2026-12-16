@@ -321,6 +321,17 @@ public final class Tarjimon {
                 Job j = jobs.get(i);
                 arr.put(new JSONObject().put("id", i).put("from", TextUtils.isEmpty(j.who) ? "?" : j.who).put("text", j.text));
             }
+            if (uz.addon.common.Opt.on(uz.addon.common.Opt.TG_TRANSLATE)) {
+                ArrayList<String> texts = new ArrayList<>();
+                for (Job j : jobs) texts.add(j.text);
+                String[] got = TgTranslate.translate(texts, "uz", tap ? BUDGET_TAP : BUDGET_IN);
+                if (got != null) {
+                    // Telegram gives back the same text when it is already Uzbek: nothing to show then
+                    for (int i = 0; i < got.length; i++) if (got[i].equalsIgnoreCase(texts.get(i).trim())) got[i] = "";
+                    out = got;
+                }
+                throw new Done();
+            }
             String user = ctx + "Messages to translate (JSON):\n" + arr.toString();
             String answer;
             if (tap) {
@@ -346,6 +357,8 @@ public final class Tarjimon {
             boolean all = true;
             for (String g : got) if (g == null) all = false;
             if (all) out = got;
+        } catch (Done ignored) {
+            // Telegram's translator answered (or not): out holds it
         } catch (Throwable ignored) {
             // stays untranslated; asked again later
         }
@@ -645,6 +658,11 @@ public final class Tarjimon {
         final int li = langIndex(lang);
         String res;
         try {
+            if (uz.addon.common.Opt.on(uz.addon.common.Opt.TG_TRANSLATE) && !"uzc".equals(lang)) {
+                String[] got = TgTranslate.translate(java.util.Collections.singletonList(text), lang, BUDGET_OUT);
+                if (got == null || got[0].isEmpty()) throw new AiClient.Fail("telegram");
+                return UzText.matchPunct(text, got[0]);
+            }
             if (!AiClient.anyOn()) throw new AiClient.Fail("no keys");
             String user = ctx + "Translate into " + TARGET[li] + ".\n<message>\n" + text + "\n</message>";
             res = AiClient.translateCall(Prompts.SYS_OUT, user, 4000, false, BUDGET_OUT, null);
@@ -656,5 +674,12 @@ public final class Tarjimon {
         res = UzText.matchPunct(text, res);
         if (res.isEmpty()) throw new AiClient.Fail("empty");
         return res;
+    }
+
+    /** Leaves runBatch early once Telegram's translator has answered. */
+    private static final class Done extends RuntimeException {
+        Done() {
+            super(null, null, false, false);
+        }
     }
 }
