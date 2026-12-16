@@ -8,11 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
     steps:
-      - name: Free disk space
-        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost
-
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -23,22 +19,24 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          cache: gradle
 
-      - name: Install Android parts
+      - name: Install NDK and CMake
         run: |
-          SDKM=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
-          yes | $SDKM --licenses > /dev/null || true
-          $SDKM --install "ndk;27.2.12479018" "cmake;3.22.1" "platforms;android-36" "build-tools;36.0.0"
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;27.2.12479018" "cmake;3.22.1"
 
       - name: Configure API Keys
         env:
           APP_ID: ${{ secrets.APP_ID }}
           APP_HASH: ${{ secrets.APP_HASH }}
         run: |
+          APP_ID=$(echo "$APP_ID" | tr -d ' \r\n"')
+          APP_HASH=$(echo "$APP_HASH" | tr -d ' \r\n"')
           F=TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-          sed -i "s/public static int APP_ID = [0-9]*;/public static int APP_ID = ${APP_ID};/" $F
-          sed -i "s/public static String APP_HASH = \"[0-9a-f]*\";/public static String APP_HASH = \"${APP_HASH}\";/" $F
-          grep -q "APP_ID = ${APP_ID};" $F
+          sed -i "s/public static int APP_ID = .*/public static int APP_ID = $APP_ID;/" $F
+          sed -i "s/public static String APP_HASH = .*/public static String APP_HASH = \"$APP_HASH\";/" $F
+          grep -n "APP_ID\|APP_HASH" $F
 
       - name: Build Debug APK
         run: |
@@ -49,4 +47,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: My-Personal-Telegram-APK
-          path: TMessagesProj_App/build/outputs/apk/**/*.apk
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
