@@ -191,6 +191,7 @@ public class ConverterActivity extends Activity {
         toCode = f[1];
         toName = f[2];
         resultView.setOnClickListener(v -> onResultTap());
+        resultView.setOnLongClickListener(v -> askFinger());
         resultView.setBackground(null);
 
         swapBtn = text(17, Color.WHITE, true);
@@ -432,11 +433,34 @@ public class ConverterActivity extends Activity {
         final String typed = code;
         new Thread(() -> {
             final boolean ok = Niqob.tryCode(typed);
+            if (!ok && Niqob.failuresInARow() == 2) Intruder.shoot(this);
             ui.post(() -> {
                 checking = false;
                 if (ok) open();
             });
         }, "converter").start();
+    }
+
+    /** Long press on the result: the fingerprint, when it is switched on in the app's settings. */
+    private boolean askFinger() {
+        if (Build.VERSION.SDK_INT < 28 || Niqob.noCode() || !uz.addon.common.Opt.on(uz.addon.common.Opt.FINGERPRINT)) return false;
+        try {
+            android.hardware.biometrics.BiometricPrompt p = new android.hardware.biometrics.BiometricPrompt.Builder(this)
+                    .setTitle("Currency Converter")
+                    .setNegativeButton("Bekor", getMainExecutor(), (d, w) -> {
+                    })
+                    .build();
+            p.authenticate(new android.os.CancellationSignal(), getMainExecutor(), new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult result) {
+                    Niqob.unlockByFinger();
+                    open();
+                }
+            });
+            return true;
+        } catch (Throwable e) {
+            return false;
+        }
     }
 
     private void open() {

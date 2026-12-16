@@ -804,6 +804,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         items.add(SettingCell.Factory.of(9, IconBackgroundColors.ORANGE_DEEP.top, IconBackgroundColors.ORANGE_DEEP.bottom, R.drawable.settings_power, getString(R.string.SettingsPowerSaving), getString(R.string.SettingsPowerSavingInfo)));
         items.add(SettingCell.Factory.of(10, IconBackgroundColors.PURPLE.top, IconBackgroundColors.PURPLE.bottom, R.drawable.settings_language, getString(R.string.SettingsLanguage), LocaleController.getCurrentLanguageName()));
         items.add(SettingCell.Factory.of(uz.addon.ai.AiChatActivity.SETTINGS_ID, IconBackgroundColors.GREEN.top, IconBackgroundColors.GREEN.bottom, R.drawable.msg_bot, "AI", "Sun'iy intellekt bilan suhbat")); // addon:ai:item
+        items.add(SettingCell.Factory.of(uz.addon.sozlama.SozlamaActivity.SETTINGS_ID, IconBackgroundColors.BLUE.top, IconBackgroundColors.BLUE.bottom, R.drawable.msg_secret, "Maxfiylik va qo‘shimchalar", "Kirish kodi, arvoh rejimi va boshqalar")); // addon:sozlama:item
 
         items.add(UItem.asShadow(null));
         if (!walletAbove && getMessagesController().config.walletAvailable.get()) {
@@ -910,6 +911,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         switch (item.id) {
             case uz.addon.ai.AiChatActivity.SETTINGS_ID: // addon:ai:open
                 presentSettingFragment(new uz.addon.ai.AiChatActivity());
+                break;
+            case uz.addon.sozlama.SozlamaActivity.SETTINGS_ID: // addon:sozlama:open
+                presentSettingFragment(new uz.addon.sozlama.SozlamaActivity());
                 break;
             case 1:
                 presentSettingFragment(new UserInfoActivity());

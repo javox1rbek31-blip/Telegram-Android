@@ -1,0 +1,216 @@
+package uz.addon.sozlama;
+
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.HeaderCell;
+import org.telegram.ui.Cells.ShadowSectionCell;
+import org.telegram.ui.Cells.TextCheckCell;
+import org.telegram.ui.Cells.TextInfoPrivacyCell;
+import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.LayoutHelper;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import uz.addon.common.Opt;
+
+/** "Maxfiylik va qo'shimchalar": every switch of the add-ons, and the Currency entry code. */
+public class SozlamaActivity extends BaseFragment {
+
+    public static final int SETTINGS_ID = 77102;
+
+    /** One switch: its key in Opt, its name and one line on what it does. */
+    public static final class Row {
+        final String key, title, info;
+
+        Row(String key, String title, String info) {
+            this.key = key;
+            this.title = title;
+            this.info = info;
+        }
+    }
+
+    /** The sections, in the order they show. Each feature adds its line here. */
+    public static final List<Object> SECTIONS = new ArrayList<>();
+
+    static {
+        SECTIONS.add("Kirish");
+        SECTIONS.add(new Row(Opt.FINGERPRINT, "Barmoq izi bilan kirish", "Currency’da natijani bosib turing"));
+        SECTIONS.add(new Row(Opt.SHAKE_HIDE, "Silkitganda yashirish", "Telefonni ikki marta silkitsangiz Currency ochiladi"));
+        SECTIONS.add(new Row(Opt.INTRUDER, "Noto‘g‘ri kodda rasm olish", "Ikkinchi noto‘g‘ri koddan keyin old kamera rasmi ilova galereyasiga tushadi"));
+    }
+
+    private LinearLayout list;
+    private TextSettingsCell codeCell;
+
+    @Override
+    public View createView(Context context) {
+        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        actionBar.setAllowOverlayTitle(true);
+        actionBar.setTitle("Maxfiylik va qo‘shimchalar");
+        actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+            @Override
+            public void onItemClick(int id) {
+                if (id == -1) finishFragment();
+            }
+        });
+
+        FrameLayout root = new FrameLayout(context);
+        root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        ScrollView scroll = new ScrollView(context);
+        scroll.setVerticalScrollBarEnabled(false);
+        root.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        list = new LinearLayout(context);
+        list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list, new ScrollView.LayoutParams(-1, -2));
+        build(context);
+        fragmentView = root;
+        return root;
+    }
+
+    private void build(Context context) {
+        list.removeAllViews();
+        LinearLayout block = null;
+        boolean firstSection = true;
+        for (int i = 0; i < SECTIONS.size(); i++) {
+            Object o = SECTIONS.get(i);
+            if (o instanceof String) {
+                if (!firstSection) list.addView(new ShadowSectionCell(context));
+                firstSection = false;
+                block = new LinearLayout(context);
+                block.setOrientation(LinearLayout.VERTICAL);
+                block.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                list.addView(block, new LinearLayout.LayoutParams(-1, -2));
+                HeaderCell h = new HeaderCell(context);
+                h.setText((String) o);
+                block.addView(h);
+                if ("Kirish".equals(o)) {
+                    codeCell = new TextSettingsCell(context);
+                    codeCell.setBackground(Theme.getSelectorDrawable(false));
+                    refreshCode();
+                    codeCell.setOnClickListener(v -> askCode());
+                    block.addView(codeCell);
+                }
+                continue;
+            }
+            if (block == null) continue;
+            Row r = (Row) o;
+            boolean last = i + 1 >= SECTIONS.size() || SECTIONS.get(i + 1) instanceof String;
+            TextCheckCell c = new TextCheckCell(context);
+            c.setBackground(Theme.getSelectorDrawable(false));
+            c.setTextAndValueAndCheck(r.title, r.info, Opt.on(r.key), true, !last);
+            c.setOnClickListener(v -> {
+                boolean now = !c.isChecked();
+                if (now && Opt.FINGERPRINT.equals(r.key) && !Opt.hasCode()) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Avval kirish kodini o‘rnating").show();
+                    return;
+                }
+                if (now && Opt.INTRUDER.equals(r.key)) askCamera();
+                Opt.set(r.key, now);
+                c.setChecked(now);
+                if (OnToggle.listener != null) OnToggle.listener.changed(r.key, now);
+            });
+            block.addView(c);
+        }
+        TextInfoPrivacyCell foot = new TextInfoPrivacyCell(context);
+        foot.setText("Bu sozlamalar faqat shu telefonda saqlanadi.");
+        list.addView(foot);
+    }
+
+    /** Lets a feature react at once when its switch moves. */
+    public static final class OnToggle {
+        public interface L {
+            void changed(String key, boolean on);
+        }
+
+        public static L listener;
+    }
+
+    private void refreshCode() {
+        if (codeCell == null) return;
+        codeCell.setTextAndValue("Kirish kodi", Opt.hasCode() ? "o‘rnatilgan" : "yo‘q", true);
+    }
+
+    private void askCamera() {
+        if (Build.VERSION.SDK_INT < 23 || getParentActivity() == null) return;
+        if (getParentActivity().checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            getParentActivity().requestPermissions(new String[]{Manifest.permission.CAMERA}, 7711);
+        }
+    }
+
+    private EditTextBoldCursor field(Context context, String hint) {
+        EditTextBoldCursor e = new EditTextBoldCursor(context);
+        e.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18);
+        e.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        e.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
+        e.setHint(hint);
+        e.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        e.setSingleLine(true);
+        e.setGravity(Gravity.CENTER_HORIZONTAL);
+        e.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        e.setLineColors(Theme.getColor(Theme.key_windowBackgroundWhiteInputField), Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated), Theme.getColor(Theme.key_text_RedRegular));
+        e.setPadding(0, AndroidUtilities.dp(6), 0, AndroidUtilities.dp(6));
+        return e;
+    }
+
+    private void askCode() {
+        Context context = getParentActivity();
+        if (context == null) return;
+        LinearLayout box = new LinearLayout(context);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(4), AndroidUtilities.dp(24), 0);
+        EditTextBoldCursor a = field(context, "Yangi kod (kamida 4 raqam)");
+        EditTextBoldCursor b = field(context, "Yana bir marta");
+        box.addView(a, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
+        box.addView(b, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, 0, 8, 0, 0));
+        AlertDialog.Builder bld = new AlertDialog.Builder(context);
+        bld.setTitle("Kirish kodi");
+        bld.setMessage("Currency’da shu sonni yozib, natijani bossangiz Telegram ochiladi.");
+        bld.setView(box);
+        bld.setPositiveButton("Saqlash", (d, w) -> {
+            String x = a.getText().toString().trim(), y = b.getText().toString().trim();
+            if (x.length() < 4 || !x.equals(y)) {
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, x.length() < 4 ? "Kod kamida 4 raqam bo‘lsin" : "Ikki kod bir xil emas").show();
+                return;
+            }
+            new Thread(() -> {
+                Opt.setCode(x);
+                AndroidUtilities.runOnUIThread(() -> {
+                    refreshCode();
+                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_text_check, "Kod saqlandi").show();
+                });
+            }, "code").start();
+        });
+        if (Opt.hasCode()) {
+            bld.setNeutralButton("Kodni o‘chirish", (d, w) -> {
+                Opt.clearCode();
+                Opt.set(Opt.FINGERPRINT, false);
+                build(context);
+            });
+        }
+        bld.setNegativeButton("Bekor", null);
+        AlertDialog dlg = bld.create();
+        showDialog(dlg);
+        a.requestFocus();
+        AndroidUtilities.showKeyboard(a);
+    }
+}

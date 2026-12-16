@@ -57,6 +57,8 @@ public final class Niqob {
             check();
             View content = a.findViewById(android.R.id.content);
             if (content != null) content.setAlpha(locked ? 0f : 1f);
+            if (!locked && uz.addon.common.Opt.on(uz.addon.common.Opt.SHAKE_HIDE)) Shake.start(a);
+            else Shake.stop(a);
             if (locked) {
                 Intent i = new Intent(a, ConverterActivity.class);
                 i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
@@ -69,6 +71,7 @@ public final class Niqob {
 
     /** LaunchActivity.onStop: the app left the screen (not a rotation). */
     public static void onStop(Activity a) {
+        Shake.stop(a);
         if (!locked && !a.isChangingConfigurations()) stoppedAt = SystemClock.elapsedRealtime();
     }
 
@@ -86,7 +89,44 @@ public final class Niqob {
 
     /** No code set: the converter opens Telegram on a tap of the result. */
     static boolean noCode() {
-        return NiqobConfig.HASH.isEmpty();
+        return NiqobConfig.HASH.isEmpty() && !uz.addon.common.Opt.hasCode();
+    }
+
+    /** A code set in the app's settings counts first; the build's code, if any, still works. */
+    private static boolean codeOk(String code) {
+        if (uz.addon.common.Opt.hasCode() && uz.addon.common.Opt.codeMatches(code)) return true;
+        return NiqobConfig.ITERATIONS > 0 && MessageDigest.isEqual(hash(code), hex(NiqobConfig.HASH));
+    }
+
+    /** Wrong codes in a row since the last right one (the intruder photo waits for a few). */
+    static int failuresInARow() {
+        synchronized (Niqob.class) {
+            return failures;
+        }
+    }
+
+    /** The fingerprint opened it. */
+    static void unlockByFinger() {
+        synchronized (Niqob.class) {
+            failures = 0;
+            lockedUntil = 0;
+        }
+        unlock();
+    }
+
+    /** Shake to hide, or any other "lock now": the converter goes over Telegram at once. */
+    public static void lockNow(Activity a) {
+        locked = true;
+        stoppedAt = 0;
+        try {
+            View content = a.findViewById(android.R.id.content);
+            if (content != null) content.setAlpha(0f);
+            Intent i = new Intent(a, ConverterActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            a.startActivity(i);
+            a.overridePendingTransition(0, 0);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** Off the main thread (the hash takes a moment on purpose). True: the right code. */
@@ -95,7 +135,7 @@ public final class Niqob {
         synchronized (Niqob.class) {
             if (now < lockedUntil) return false; // during the pause even the right code does nothing
         }
-        boolean ok = NiqobConfig.ITERATIONS > 0 && MessageDigest.isEqual(hash(code), hex(NiqobConfig.HASH));
+        boolean ok = codeOk(code);
         synchronized (Niqob.class) {
             if (ok) {
                 failures = 0;
