@@ -60,6 +60,9 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add("Arvoh rejimi");
         SECTIONS.add(new Row(Opt.GHOST_PRIVATE, "Shaxsiy chatlarda", "O‘qiganingiz, yozayotganingiz va onlayn ekaningiz ko‘rinmaydi"));
         SECTIONS.add(new Row(Opt.GHOST_GROUPS, "Guruh va kanallarda", "O‘qiganingiz va yozayotganingiz ko‘rinmaydi. Xabar yozsangiz, Telegram o‘zi o‘qilgan deb belgilaydi"));
+        SECTIONS.add("Xabarlar");
+        SECTIONS.add(new Row(Opt.KEEP_DELETED, "O‘chirilgan xabarlarni saqlash", "Boshqalar o‘chirgan xabar sizda qoladi, yonida «o‘chirildi» yozuvi turadi"));
+        SECTIONS.add(new Row(Opt.EDIT_HISTORY, "Tahrir tarixi", "Xabar tahrirlansa, eski matni saqlanadi. Xabarni bosib turib «Tahrir tarixi»ni tanlang"));
         SECTIONS.add("Tarjima");
         SECTIONS.add(new Row(Opt.TG_TRANSLATE, "Telegram’ning o‘z tarjimasi", "Yoqilsa Telegram tarjima qiladi, o‘chiq bo‘lsa AI tarjima qiladi"));
     }

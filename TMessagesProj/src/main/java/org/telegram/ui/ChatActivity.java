@@ -23278,6 +23278,10 @@ public class ChatActivity extends BaseFragment implements
             }
         } else if (id == NotificationCenter.updateInterfaces) {
             int updateMask = (Integer) args[0];
+            if ((updateMask & uz.addon.kept.Kept.UPDATE_MASK) != 0) { // addon:kept:refresh
+                updateVisibleRows();
+                return;
+            }
             if ((updateMask & MessagesController.UPDATE_MASK_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_CHAT_NAME) != 0 || (updateMask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0) {
                 if (currentChat != null) {
                     TLRPC.Chat chat = getMessagesController().getChat(currentChat.id);
@@ -35052,6 +35056,10 @@ public class ChatActivity extends BaseFragment implements
         switch (option) {
             case uz.addon.tarjimon.Tarjimon.OPTION_ID: { // addon:tarjimon:option
                 uz.addon.tarjimon.Tarjimon.onMenu(this, selectedObject);
+                break;
+            }
+            case uz.addon.kept.Edits.OPTION_ID: { // addon:kept:option
+                uz.addon.kept.Edits.show(this, selectedObject);
                 break;
             }
             case OPTION_RETRY: {
@@ -47432,6 +47440,11 @@ public class ChatActivity extends BaseFragment implements
                         options.add(uz.addon.tarjimon.Tarjimon.OPTION_ID);
                         icons.add(R.drawable.msg_translate);
                     }
+                    if (uz.addon.kept.Edits.has(selectedObject)) { // addon:kept:menu
+                        items.add("Tahrir tarixi");
+                        options.add(uz.addon.kept.Edits.OPTION_ID);
+                        icons.add(R.drawable.msg_edit);
+                    }
                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);
@@ -47801,6 +47814,11 @@ public class ChatActivity extends BaseFragment implements
                         items.add(uz.addon.tarjimon.Tarjimon.menuText(selectedObject));
                         options.add(uz.addon.tarjimon.Tarjimon.OPTION_ID);
                         icons.add(R.drawable.msg_translate);
+                    }
+                    if (uz.addon.kept.Edits.has(selectedObject)) { // addon:kept:menu
+                        items.add("Tahrir tarixi");
+                        options.add(uz.addon.kept.Edits.OPTION_ID);
+                        icons.add(R.drawable.msg_edit);
                     }
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
