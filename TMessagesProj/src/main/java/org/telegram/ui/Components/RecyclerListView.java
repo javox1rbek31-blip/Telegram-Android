@@ -195,6 +195,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private boolean animateEmptyView;
     private int emptyViewAnimationType;
     private int selectorRadius;
+    public int addonSelectorInsetX, addonSelectorInsetY; // addon:softlist
     private int topBottomSelectorRadius;
     private int touchSlop;
 
@@ -2460,6 +2461,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             Theme.setMaskDrawableRad(selectorDrawable, position == 0 ? topBottomSelectorRadius : 0, position == getAdapter().getItemCount() - 2 ? topBottomSelectorRadius : 0);
         }
         selectorRect.set(sel.getLeft(), sel.getTop(), sel.getRight(), sel.getBottom() - bottomPadding);
+        if (addonSelectorInsetX != 0 || addonSelectorInsetY != 0) selectorRect.inset(addonSelectorInsetX, addonSelectorInsetY); // addon:softlist
 //        selectorRect.offset((int) sel.getTranslationX(), (int) sel.getTranslationY());
 
         final boolean enabled = sel.isEnabled();

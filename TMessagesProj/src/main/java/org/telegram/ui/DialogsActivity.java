@@ -4028,6 +4028,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             };
             viewPage.listView.setVerticalScrollBarEnabled(true);
             viewPage.listView.setInstantClick(true);
+            uz.addon.common.SoftList.apply(viewPage.listView); // addon:softlist
             viewPage.layoutManager = new LinearLayoutManager(context) {
 
                 @Override
