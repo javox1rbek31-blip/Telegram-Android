@@ -72,13 +72,26 @@ public final class Tarjimon {
         return ApplicationLoader.applicationContext.getSharedPreferences("addon_tarjimon", Context.MODE_PRIVATE);
     }
 
+    /**
+     * Incoming messages are translated by themselves in one-to-one chats with people (not
+     * bots, not Saved Messages); in groups and channels only when the owner turns it on or
+     * taps "Tarjima qilish" on a message. The owner's choice for a chat always wins.
+     */
     public static boolean incomingOn(int account, long dialogId) {
-        return prefs().getBoolean("in_" + account + "_" + dialogId, false);
+        final String k = "in_" + account + "_" + dialogId;
+        final SharedPreferences p = prefs();
+        if (p.contains(k)) return p.getBoolean(k, false);
+        return personalChat(account, dialogId);
+    }
+
+    private static boolean personalChat(int account, long dialogId) {
+        if (dialogId <= 0 || dialogId == org.telegram.messenger.UserConfig.getInstance(account).getClientUserId()) return false;
+        TLRPC.User u = MessagesController.getInstance(account).getUser(dialogId);
+        return u != null && !u.bot && !UserObject.isReplyUser(u) && !UserObject.isDeleted(u) && u.id != 777000;
     }
 
     private static void setIncoming(int account, long dialogId, boolean on) {
-        if (on) prefs().edit().putBoolean("in_" + account + "_" + dialogId, true).apply();
-        else prefs().edit().remove("in_" + account + "_" + dialogId).apply();
+        prefs().edit().putBoolean("in_" + account + "_" + dialogId, on).apply();
     }
 
     /** The owner's choice for the chat, or null when they never chose (then it is guessed). */
