@@ -22,7 +22,7 @@ public final class UzText {
     private UzText() {
     }
 
-    private static final Pattern NOISE = Pattern.compile("https?://\\S+|www\\.\\S+|\\S+@\\S+\\.\\S+|[@#/]\\w+|\\d+", Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Pattern NOISE = Pattern.compile("https?://\\S+|www\\.\\S+|\\S+@\\S+\\.\\S+|[@#/][\\p{L}\\p{N}_]+|\\d+"); // Android has no UNICODE_CHARACTER_CLASS
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{M}]+(?:['ʻʼ‘’`][\\p{L}\\p{M}]+)*");
     private static final String UZ_CYR_LETTERS = "ўқғҳЎҚҒҲ";
     private static final Set<String> UZ_LAT = set(

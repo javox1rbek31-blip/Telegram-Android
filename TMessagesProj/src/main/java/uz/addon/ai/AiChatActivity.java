@@ -185,7 +185,13 @@ public class AiChatActivity extends BaseFragment {
         menu.addItem(MENU_NEW, R.drawable.msg_edit).setContentDescription("Yangi suhbat");
         updateTitle();
 
-        SizeNotifierFrameLayout root = new SizeNotifierFrameLayout(context);
+        SizeNotifierFrameLayout root = new SizeNotifierFrameLayout(context) {
+            @Override
+            protected boolean isActionBarVisible() {
+                return false; // this screen starts under the header: the wallpaper starts at its top
+            }
+        };
+        root.setOccupyStatusBar(false);
         root.setBackgroundImage(Theme.getCachedWallpaper(), Theme.isWallpaperMotion());
         fragmentView = root;
 
@@ -213,19 +219,14 @@ public class AiChatActivity extends BaseFragment {
 
         column.addView(makeInputIsland(context), LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 7, 0, 7, 9));
 
-        // edge to edge: the island stays above the navigation bar and the keyboard
+        // the island stays above the navigation bar and the keyboard, counted once:
+        // what the window already took off this screen's bottom is not added again
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            int bottom;
-            if (Build.VERSION.SDK_INT >= 30) {
-                bottom = Math.max(insets.getInsets(WindowInsets.Type.ime()).bottom, insets.getInsets(WindowInsets.Type.navigationBars()).bottom);
-            } else {
-                bottom = insets.getSystemWindowInsetBottom();
-            }
-            if (column.getPaddingBottom() != bottom) {
-                column.setPadding(0, 0, 0, bottom);
-                scrollToEnd(false);
-            }
+            fitBottom(root, insets);
             return insets;
+        });
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b != ob && Build.VERSION.SDK_INT >= 23 && root.getRootWindowInsets() != null) fitBottom(root, root.getRootWindowInsets());
         });
 
         if (!SHOWN.contains(this)) SHOWN.add(this);
@@ -358,6 +359,24 @@ public class AiChatActivity extends BaseFragment {
             }
         });
         return island;
+    }
+
+    private void fitBottom(View root, WindowInsets insets) {
+        if (column == null) return;
+        int covered;
+        if (Build.VERSION.SDK_INT >= 30) {
+            covered = Math.max(insets.getInsets(WindowInsets.Type.ime()).bottom, insets.getInsets(WindowInsets.Type.navigationBars()).bottom);
+        } else {
+            covered = insets.getSystemWindowInsetBottom();
+        }
+        int[] loc = new int[2];
+        root.getLocationInWindow(loc);
+        int below = Math.max(0, root.getRootView().getHeight() - (loc[1] + root.getHeight())); // already off this screen
+        int bottom = Math.max(0, covered - below);
+        if (column.getPaddingBottom() != bottom) {
+            column.setPadding(0, 0, 0, bottom);
+            scrollToEnd(false);
+        }
     }
 
     @Override
