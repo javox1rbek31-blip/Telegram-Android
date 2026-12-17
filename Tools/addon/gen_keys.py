@@ -1,5 +1,5 @@
 """Writes uz/addon/common/AddonKeys.java at build time: the AI server address, the model
-names and a fresh random app token. No provider key is ever written: those stay on the server.
+names and the owner's app password (APP_TOKEN). No provider key is ever written: those stay on the server.
 """
 import os
 import secrets
@@ -28,13 +28,9 @@ def masked(value):
 
 def main(root):
     # No provider key (OpenRouter, free AI) ever goes into the APK: they live only on the owner's
-    # AI server on Railway. The app gets a random app token made fresh for each build; the server
-    # accepts only that token (its APP_TOKEN variable), and it can reach only that server.
-    token = secrets.token_hex(32)
-    out = os.environ.get("TOKEN_FILE", "").strip()
-    if out:
-        with open(out, "w") as f:
-            f.write(token)
+    # AI server on Railway. The app carries only the owner's own app password (APP_TOKEN secret),
+    # which the server checks; it opens only that server, never a provider account.
+    token = env("APP_TOKEN")
     vals = {
         "openrouterKey": token,
         "openrouterModel": env("OPENROUTER_MODEL"),
@@ -68,7 +64,10 @@ def main(root):
     os.makedirs(os.path.dirname(p), exist_ok=True)
     with open(p, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    print("[keys] AI goes through the owner's server; no provider key in the APK.")
+    if token:
+        print("[keys] AI goes through the owner's server; no provider key in the APK.")
+    else:
+        print("[keys] OGOHLANTIRISH: APP_TOKEN yo'q - AI ishlamaydi.", file=sys.stderr)
 
 
 if __name__ == "__main__":
