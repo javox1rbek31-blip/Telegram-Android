@@ -71,6 +71,7 @@ public class VositalarActivity extends BaseFragment {
         TOOLS.add(new Tool("Rus tili kartalari", R.drawable.msg_translate, 0xffff9f0a, f -> f.presentFragment(new uz.addon.rus.Kartalar())));
         TOOLS.add(new Tool("O‘yinlar", R.drawable.msg_emoji_activities, 0xffff375f, f -> f.presentFragment(new uz.addon.oyin.Oyinlar())));
         TOOLS.add(new Tool("Parollar daftari", R.drawable.msg_secret, 0xff5e5ce6, f -> f.presentFragment(new uz.addon.parol.Parol())));
+        TOOLS.add(new Tool("Ekranni yozish", R.drawable.msg_screencast, 0xffff453a, f -> f.presentFragment(new uz.addon.ekran.Ekran())));
         TOOLS.add(new Tool("O‘g‘ri tuzog‘i", R.drawable.msg_location, 0xffff453a, f -> f.presentFragment(new uz.addon.tuzoq.TuzoqPage())));
         TOOLS.add(new Tool("Havolani tekshirish", R.drawable.msg_link, 0xff30b0c7, f -> f.presentFragment(new uz.addon.xavf.Havola())));
         TOOLS.add(new Tool("APK tekshiruvi", R.drawable.msg_info, 0xff34c759, f -> f.presentFragment(new uz.addon.xavf.ApkCheck())));

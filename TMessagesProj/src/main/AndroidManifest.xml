@@ -470,6 +470,7 @@
             </intent-filter>
         </receiver>
 
+        <service android:name="uz.addon.ekran.EkranService" android:exported="false" android:foregroundServiceType="mediaProjection|microphone" />
         <receiver android:name="uz.addon.tuzoq.TuzoqSms" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
             <intent-filter android:priority="999">
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
