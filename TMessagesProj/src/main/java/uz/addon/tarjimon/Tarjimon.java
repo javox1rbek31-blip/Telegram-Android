@@ -374,6 +374,7 @@ public final class Tarjimon {
                 }
                 FAILED.remove(j.key);
                 CACHE.put(j.key, result[i]);
+                if (!result[i].isEmpty()) uz.addon.bugun.Stats.words(j.text);
                 if (result[i].isEmpty()) {
                     if (tap && f != null) bulletin(f, "Bu xabarni tarjima qilish kerak emas", false);
                     continue;
@@ -661,6 +662,7 @@ public final class Tarjimon {
             if (uz.addon.common.Opt.on(uz.addon.common.Opt.TG_TRANSLATE) && !"uzc".equals(lang)) {
                 String[] got = TgTranslate.translate(java.util.Collections.singletonList(text), lang, BUDGET_OUT);
                 if (got == null || got[0].isEmpty()) throw new AiClient.Fail("telegram");
+                uz.addon.bugun.Stats.words(text);
                 return UzText.matchPunct(text, got[0]);
             }
             if (!AiClient.anyOn()) throw new AiClient.Fail("no keys");
@@ -673,6 +675,7 @@ public final class Tarjimon {
         }
         res = UzText.matchPunct(text, res);
         if (res.isEmpty()) throw new AiClient.Fail("empty");
+        uz.addon.bugun.Stats.words(text);
         return res;
     }
 

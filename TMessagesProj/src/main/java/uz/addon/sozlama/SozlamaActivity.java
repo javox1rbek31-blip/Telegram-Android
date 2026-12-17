@@ -62,6 +62,10 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add("Galereya va xotira");
         SECTIONS.add(new Row(Opt.PRIVATE_GALLERY, "Yuklanganlar ilova galereyasiga", "Saqlagan rasm, video va fayllaringiz telefon galereyasiga emas, faqat shu ilova ichiga tushadi"));
         SECTIONS.add(new Row(Opt.CLEANER, "Avto tozalash", "Chat, guruh va kanallardan yuklangan media bir haftadan keyin o‘zi o‘chadi. Ilova galereyasidagi fayllar o‘chmaydi"));
+        SECTIONS.add("Bugun kartasi (AI bo‘limi › Vositalar)");
+        SECTIONS.add(new Row(Opt.LIVE_RATES, "Valyuta kursi", "Dollar, yevro va rubl kursi so‘mda, har yarim soatda yangilanadi"));
+        SECTIONS.add(new Row(Opt.PRAYER_WEATHER, "Namoz vaqtlari va ob-havo", "Tanlangan hudud bo‘yicha. Joylashuvingiz olinmaydi, hududni o‘zingiz tanlaysiz"));
+        SECTIONS.add(new Row(Opt.DAILY_STATS, "Kunlik hisobot", "Bugun ilovada qancha vaqt bo‘ldingiz, nechta xabar yubordingiz va nechta so‘z tarjima qilindi. Faqat shu telefonda"));
         SECTIONS.add("Arvoh rejimi");
         SECTIONS.add(new Row(Opt.GHOST_PRIVATE, "Shaxsiy chatlarda", "O‘qiganingiz, yozayotganingiz va onlayn ekaningiz ko‘rinmaydi"));
         SECTIONS.add(new Row(Opt.GHOST_GROUPS, "Guruh va kanallarda", "O‘qiganingiz va yozayotganingiz ko‘rinmaydi. Xabar yozsangiz, Telegram o‘zi o‘qilgan deb belgilaydi"));

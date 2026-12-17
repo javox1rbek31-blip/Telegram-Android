@@ -6917,6 +6917,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onPause() {
         super.onPause();
+        uz.addon.bugun.Stats.onPause(); // addon:stats
         isResumed = false;
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
@@ -7238,6 +7239,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onResume() {
         super.onResume();
         uz.addon.niqob.Niqob.onResume(this); // addon:niqob:resume
+        uz.addon.bugun.Stats.onResume(); // addon:stats
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);
