@@ -173,7 +173,7 @@ android {
 
     buildTypes {
         debug {
-            jniDebuggable true
+            jniDebuggable false // addon:speed — native code built optimized
             shrinkResources false
             multiDexEnabled true
             ndk.debugSymbolLevel = 'FULL'
