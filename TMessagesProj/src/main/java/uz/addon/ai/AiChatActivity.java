@@ -89,6 +89,7 @@ public class AiChatActivity extends BaseFragment {
     private static final int MENU_LIST = 1;
     private static final int MENU_NEW = 2;
     private static final int MENU_TOOLS = 3;
+    private static final int MENU_VOICE = 4;
     private static final int PICK_PHOTO = 77102;
     private static final int CTX_MSGS = 40;      // earlier messages sent with each question
     private static final int CTX_CHARS = 60000;
@@ -185,6 +186,8 @@ public class AiChatActivity extends BaseFragment {
             public void onItemClick(int id) {
                 if (id == -1) {
                     if (!inTabs) finishFragment();
+                } else if (id == MENU_VOICE) {
+                    presentFragment(new OvozliSuhbat());
                 } else if (id == MENU_TOOLS) {
                     presentFragment(new uz.addon.vositalar.VositalarActivity());
                 } else if (id == MENU_LIST) {
@@ -199,6 +202,7 @@ public class AiChatActivity extends BaseFragment {
             }
         });
         ActionBarMenu menu = actionBar.createMenu();
+        menu.addItem(MENU_VOICE, R.drawable.msg_voice_unmuted).setContentDescription("AI bilan gaplashish");
         menu.addItem(MENU_TOOLS, new uz.addon.vositalar.VositalarActivity.GridIcon()).setContentDescription("Vositalar");
         menu.addItem(MENU_LIST, R.drawable.msg_list).setContentDescription("Suhbatlar");
         menu.addItem(MENU_NEW, R.drawable.msg_edit).setContentDescription("Yangi suhbat");
