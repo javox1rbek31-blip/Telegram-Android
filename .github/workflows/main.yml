@@ -61,15 +61,17 @@ jobs:
           }
           GRADLE
 
-      - name: Configure AI keys
+      - name: Configure AI (no provider keys in the APK)
+        # Only model names come from the secrets. The app gets a fresh random token that works
+        # only with the owner's AI server; the token leaves the build encrypted for the server's admin.
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL }}
-          OPENROUTER_URL: ${{ secrets.OPENROUTER_URL }}
-          FREELLM_URL: ${{ secrets.FREELLM_URL }}
-          FREELLM_KEY: ${{ secrets.FREELLM_KEY }}
           FREELLM_MODEL: ${{ secrets.FREELLM_MODEL }}
-        run: python3 Tools/addon/gen_keys.py .
+          TOKEN_FILE: ${{ runner.temp }}/app_token
+        run: |
+          python3 Tools/addon/gen_keys.py .
+          openssl pkeyutl -encrypt -pubin -inkey Tools/addon/token_pub.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$TOKEN_FILE" -out "$RUNNER_TEMP/app_token.enc"
+          rm -f "$TOKEN_FILE"
 
       - name: Build Debug APK and run the tests
         # One Gradle run: the APK is compiled, then the quick unit tests run on the
@@ -92,3 +94,9 @@ jobs:
         with:
           name: My-Personal-Telegram-APK
           path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+
+      - name: Upload the encrypted app token for the AI server
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-token-encrypted
+          path: ${{ runner.temp }}/app_token.enc
