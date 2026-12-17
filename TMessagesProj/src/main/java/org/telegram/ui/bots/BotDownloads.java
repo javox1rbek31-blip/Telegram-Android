@@ -212,7 +212,7 @@ public class BotDownloads {
             request.setTitle(UserObject.getUserName(bot));
             request.setDescription(TextUtils.isEmpty(file_name) ? "Downloading file..." : "Downloading " + file_name + "...");
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
-            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, file_name);
+            uz.addon.vault.Vault.target(context, request, file_name); // addon:vault
 
             id = downloadManager.enqueue(request);
         }

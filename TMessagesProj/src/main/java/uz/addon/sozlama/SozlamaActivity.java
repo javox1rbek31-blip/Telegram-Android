@@ -59,6 +59,9 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.INTRUDER, "Noto‘g‘ri kodda rasm olish", "Ikkinchi noto‘g‘ri koddan keyin old kamera rasmi ilova galereyasiga tushadi"));
         SECTIONS.add("Yashirin chatlar");
         SECTIONS.add(new Row(Opt.HIDDEN_CHATS, "Yashirin chatlar", "Chatni bosib turing, yuqoridagi menyudan «Yashirish»ni tanlang. Yashirin chatlardan bildirishnoma kelmaydi"));
+        SECTIONS.add("Galereya va xotira");
+        SECTIONS.add(new Row(Opt.PRIVATE_GALLERY, "Yuklanganlar ilova galereyasiga", "Saqlagan rasm, video va fayllaringiz telefon galereyasiga emas, faqat shu ilova ichiga tushadi"));
+        SECTIONS.add(new Row(Opt.CLEANER, "Avto tozalash", "Chat, guruh va kanallardan yuklangan media bir haftadan keyin o‘zi o‘chadi. Ilova galereyasidagi fayllar o‘chmaydi"));
         SECTIONS.add("Arvoh rejimi");
         SECTIONS.add(new Row(Opt.GHOST_PRIVATE, "Shaxsiy chatlarda", "O‘qiganingiz, yozayotganingiz va onlayn ekaningiz ko‘rinmaydi"));
         SECTIONS.add(new Row(Opt.GHOST_GROUPS, "Guruh va kanallarda", "O‘qiganingiz va yozayotganingiz ko‘rinmaydi. Xabar yozsangiz, Telegram o‘zi o‘qilgan deb belgilaydi"));
@@ -70,7 +73,7 @@ public class SozlamaActivity extends BaseFragment {
     }
 
     private LinearLayout list;
-    private TextSettingsCell codeCell, decoyCell;
+    private TextSettingsCell codeCell, decoyCell, galleryCell, cacheCell;
 
     @Override
     public View createView(Context context) {
@@ -101,6 +104,8 @@ public class SozlamaActivity extends BaseFragment {
         list.removeAllViews();
         codeCell = null;
         decoyCell = null;
+        galleryCell = null;
+        cacheCell = null;
         LinearLayout block = null;
         boolean firstSection = true;
         for (int i = 0; i < SECTIONS.size(); i++) {
@@ -129,7 +134,7 @@ public class SozlamaActivity extends BaseFragment {
             boolean last = i + 1 >= SECTIONS.size() || SECTIONS.get(i + 1) instanceof String;
             TextCheckCell c = new TextCheckCell(context);
             c.setBackground(Theme.getSelectorDrawable(false));
-            boolean extra = Opt.HIDDEN_CHATS.equals(r.key);
+            boolean extra = Opt.HIDDEN_CHATS.equals(r.key) || Opt.PRIVATE_GALLERY.equals(r.key) || Opt.CLEANER.equals(r.key);
             c.setTextAndValueAndCheck(r.title, r.info, Opt.on(r.key), true, !last || extra);
             c.setOnClickListener(v -> {
                 boolean now = !c.isChecked();
@@ -139,10 +144,28 @@ public class SozlamaActivity extends BaseFragment {
                 }
                 if (now && Opt.INTRUDER.equals(r.key)) askCamera();
                 Opt.set(r.key, now);
+                if (Opt.CLEANER.equals(r.key)) uz.addon.vault.Cleaner.apply(now);
                 c.setChecked(now);
                 if (OnToggle.listener != null) OnToggle.listener.changed(r.key, now);
             });
             block.addView(c);
+            if (Opt.PRIVATE_GALLERY.equals(r.key)) {
+                galleryCell = new TextSettingsCell(context);
+                galleryCell.setBackground(Theme.getSelectorDrawable(false));
+                galleryCell.setTextAndValue("Ilova galereyasi", "", true);
+                galleryCell.setOnClickListener(v -> presentFragment(new uz.addon.vault.VaultActivity()));
+                block.addView(galleryCell);
+                continue;
+            }
+            if (Opt.CLEANER.equals(r.key)) {
+                cacheCell = new TextSettingsCell(context);
+                cacheCell.setBackground(Theme.getSelectorDrawable(false));
+                cacheCell.setTextAndValue("Keshni tozalash", "…", false);
+                cacheCell.setOnClickListener(v -> askClear());
+                block.addView(cacheCell);
+                refreshSizes();
+                continue;
+            }
             if (extra) {
                 TextSettingsCell listCell = new TextSettingsCell(context);
                 listCell.setBackground(Theme.getSelectorDrawable(false));
@@ -168,6 +191,54 @@ public class SozlamaActivity extends BaseFragment {
         TextInfoPrivacyCell foot = new TextInfoPrivacyCell(context);
         foot.setText("Bu sozlamalar faqat shu telefonda saqlanadi.");
         list.addView(foot);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshSizes();
+    }
+
+    /** The gallery's and the cache's sizes, counted off the main thread. */
+    private void refreshSizes() {
+        if (galleryCell != null) {
+            final TextSettingsCell cell = galleryCell;
+            org.telegram.messenger.Utilities.globalQueue.postRunnable(() -> {
+                long size = uz.addon.vault.Vault.size(org.telegram.messenger.ApplicationLoader.applicationContext);
+                org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> {
+                    if (cell == galleryCell) cell.setTextAndValue("Ilova galereyasi", size > 0 ? org.telegram.messenger.AndroidUtilities.formatFileSize(size) : "bo‘sh", true);
+                });
+            });
+        }
+        if (cacheCell != null) {
+            final TextSettingsCell cell = cacheCell;
+            uz.addon.vault.Cleaner.size(size -> {
+                if (cell == cacheCell) cell.setTextAndValue("Keshni tozalash", size > 0 ? org.telegram.messenger.AndroidUtilities.formatFileSize(size) : "bo‘sh", false);
+            });
+        }
+    }
+
+    private void askClear() {
+        if (getParentActivity() == null) return;
+        uz.addon.vault.Cleaner.size(size -> {
+            if (getParentActivity() == null) return;
+            if (size <= 0) {
+                BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Kesh allaqachon bo‘sh").show();
+                return;
+            }
+            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+            b.setTitle("Keshni tozalash");
+            b.setMessage("Chatlardan yuklangan " + org.telegram.messenger.AndroidUtilities.formatFileSize(size) + " o‘chadi. Xabarlar o‘chmaydi, kerak bo‘lsa media qayta yuklanadi. Ilova galereyasidagi fayllar qoladi.");
+            b.setPositiveButton("Tozalash", (d, w) -> {
+                if (cacheCell != null) cacheCell.setTextAndValue("Keshni tozalash", "tozalanmoqda…", false);
+                uz.addon.vault.Cleaner.clear(freed -> {
+                    refreshSizes();
+                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_delete, org.telegram.messenger.AndroidUtilities.formatFileSize(freed) + " bo‘shatildi").show();
+                });
+            });
+            b.setNegativeButton("Bekor", null);
+            showDialog(b.create());
+        });
     }
 
     /** Lets a feature react at once when its switch moves. */

@@ -1,13 +1,34 @@
 package uz.addon.vault;
 
+import android.app.DownloadManager;
 import android.content.Context;
+import android.net.Uri;
+import android.os.Environment;
+import android.webkit.MimeTypeMap;
+
+import androidx.core.content.FileProvider;
+
+import org.telegram.messenger.AccountInstance;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.SendMessagesHelper;
 
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/** The app's own gallery: files kept in the app's private storage, never in the phone's gallery. */
+import uz.addon.common.Opt;
+
+/**
+ * The app's own gallery: files kept in the app's private storage, never in the phone's gallery.
+ * Saved photos, videos and downloads land here while the switch is on; the files are only
+ * reachable from inside the app.
+ */
 public final class Vault {
     private Vault() {
     }
@@ -21,6 +42,19 @@ public final class Vault {
         return d;
     }
 
+    /** Where the system download manager puts mini app downloads: the app's own folder, hidden from the gallery. */
+    public static File downloadsDir(Context c) {
+        File base = c.getExternalFilesDir("vault");
+        if (base == null) return null;
+        if (!base.isDirectory()) base.mkdirs();
+        try {
+            File nomedia = new File(base, ".nomedia");
+            if (!nomedia.exists()) nomedia.createNewFile();
+        } catch (Exception ignored) {
+        }
+        return base;
+    }
+
     /** All files, newest first. */
     public static List<File> list(Context c) {
         List<File> out = new ArrayList<>();
@@ -28,6 +62,16 @@ public final class Vault {
             File[] fs = dir(c, k).listFiles();
             if (fs != null) out.addAll(Arrays.asList(fs));
         }
+        File dl = downloadsDir(c);
+        if (dl != null) {
+            File[] fs = dl.listFiles();
+            if (fs != null) {
+                for (File f : fs) {
+                    if (f.isFile() && !f.getName().startsWith(".")) out.add(f);
+                }
+            }
+        }
+        out.removeIf(f -> !f.isFile() || f.length() == 0);
         out.sort((a, b) -> Long.compare(b.lastModified(), a.lastModified()));
         return out;
     }
@@ -44,11 +88,105 @@ public final class Vault {
 
     public static boolean isImage(File f) {
         String n = f.getName().toLowerCase();
-        return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp") || n.endsWith(".gif");
+        return n.endsWith(".jpg") || n.endsWith(".jpeg") || n.endsWith(".png") || n.endsWith(".webp") || n.endsWith(".gif") || n.endsWith(".heic");
     }
 
     public static boolean isVideo(File f) {
         String n = f.getName().toLowerCase();
-        return n.endsWith(".mp4") || n.endsWith(".mov") || n.endsWith(".webm") || n.endsWith(".mkv");
+        return n.endsWith(".mp4") || n.endsWith(".mov") || n.endsWith(".webm") || n.endsWith(".mkv") || n.endsWith(".3gp");
+    }
+
+    public static String mime(File f) {
+        String n = f.getName();
+        int dot = n.lastIndexOf('.');
+        String m = dot >= 0 ? MimeTypeMap.getSingleton().getMimeTypeFromExtension(n.substring(dot + 1).toLowerCase()) : null;
+        return m != null ? m : "application/octet-stream";
+    }
+
+    /** A content address other parts of the app (a mini app's file picker) can read. */
+    public static Uri uri(Context c, File f) {
+        try {
+            return FileProvider.getUriForFile(c, ApplicationLoader.getApplicationId() + ".provider", f);
+        } catch (Exception e) {
+            FileLog.e(e);
+            return Uri.fromFile(f);
+        }
+    }
+
+    // --- saving ----------------------------------------------------------------------------------
+
+    /** Photos (0), videos (1) and downloads (2) go here instead of the phone while the switch is on. */
+    public static boolean redirect(int type) {
+        return (type == 0 || type == 1 || type == 2) && Opt.on(Opt.PRIVATE_GALLERY);
+    }
+
+    /** Copies a file into the gallery. Off the main thread. Returns its address, or null. */
+    public static Uri keep(File src, String name) {
+        Context c = ApplicationLoader.applicationContext;
+        if (src == null || !src.exists()) return null;
+        if (name == null || name.isEmpty()) name = src.getName();
+        name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+        File d = dir(c, SAVED);
+        File dest = new File(d, name);
+        if (dest.exists()) {
+            int dot = name.lastIndexOf('.');
+            String base = dot > 0 ? name.substring(0, dot) : name, ext = dot > 0 ? name.substring(dot) : "";
+            for (int i = 1; dest.exists() && i < 1000; i++) dest = new File(d, base + " (" + i + ")" + ext);
+        }
+        try (InputStream in = new FileInputStream(src); OutputStream out = new FileOutputStream(dest)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        } catch (Exception e) {
+            FileLog.e(e);
+            dest.delete();
+            return null;
+        }
+        return Uri.fromFile(dest);
+    }
+
+    /** Points a mini app or web download at the gallery while the switch is on. */
+    public static void target(Context c, DownloadManager.Request request, String filename) {
+        if (filename == null || filename.isEmpty()) filename = "file";
+        if (Opt.on(Opt.PRIVATE_GALLERY) && downloadsDir(c) != null) {
+            request.setDestinationInExternalFilesDir(c, "vault", filename);
+        } else {
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+        }
+    }
+
+    // --- sending ---------------------------------------------------------------------------------
+
+    /** Photos and videos as media, everything else as files. */
+    public static void send(int account, long dialogId, List<File> files) {
+        ArrayList<SendMessagesHelper.SendingMediaInfo> media = mediaOf(files);
+        ArrayList<String> docs = filesOf(files);
+        AccountInstance ai = AccountInstance.getInstance(account);
+        if (!media.isEmpty()) {
+            SendMessagesHelper.prepareSendingMedia(ai, media, dialogId, null, null, null, null, false, media.size() > 1, null, true, 0, 0, 0, false, null, null, 0, false, 0, 0, null);
+        }
+        if (!docs.isEmpty()) {
+            SendMessagesHelper.prepareSendingDocuments(ai, docs, docs, null, (String) null, null, dialogId, null, null, null, null, null, true, 0, null, null, 0, false, 0);
+        }
+    }
+
+    /** The photos and videos among picked files, ready to send as media. */
+    public static ArrayList<SendMessagesHelper.SendingMediaInfo> mediaOf(List<File> files) {
+        ArrayList<SendMessagesHelper.SendingMediaInfo> out = new ArrayList<>();
+        for (File f : files) {
+            if (!isImage(f) && !isVideo(f)) continue;
+            SendMessagesHelper.SendingMediaInfo info = new SendMessagesHelper.SendingMediaInfo();
+            info.path = f.getAbsolutePath();
+            info.isVideo = isVideo(f);
+            out.add(info);
+        }
+        return out;
+    }
+
+    /** The other picked files, sent as files. */
+    public static ArrayList<String> filesOf(List<File> files) {
+        ArrayList<String> out = new ArrayList<>();
+        for (File f : files) if (!isImage(f) && !isVideo(f)) out.add(f.getAbsolutePath());
+        return out;
     }
 }

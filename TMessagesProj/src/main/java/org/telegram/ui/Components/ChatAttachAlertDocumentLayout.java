@@ -168,6 +168,7 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
         public String ext = "";
         public String thumb;
         public File file;
+        public boolean addonVault; // addon:vault
     }
 
     private static class HistoryEntry {
@@ -434,6 +435,20 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
             }
             if (object instanceof ListItem) {
                 ListItem item = (ListItem) object;
+                if (item.addonVault) { // addon:vault: pick from the app's own gallery
+                    uz.addon.vault.VaultPicker.open(getContext(), picked -> {
+                        if (picked == null || picked.isEmpty() || delegate == null || sendPressed) return;
+                        final ArrayList<SendMessagesHelper.SendingMediaInfo> media = uz.addon.vault.Vault.mediaOf(picked);
+                        final ArrayList<String> docs = uz.addon.vault.Vault.filesOf(picked);
+                        sendPressed = true;
+                        AlertsCreator.ensurePaidMessageConfirmation(parentAlert.currentAccount, parentAlert.getDialogId(), media.size() + docs.size() + parentAlert.getAdditionalMessagesCount(), payStars -> {
+                            if (!media.isEmpty()) delegate.didSelectPhotos(media, true, 0, 0, payStars);
+                            if (!docs.isEmpty()) delegate.didSelectFiles(docs, null, null, null, true, 0, 0, 0, false, media.isEmpty() ? payStars : 0);
+                            parentAlert.dismiss(true);
+                        });
+                    });
+                    return;
+                }
                 File file = item.file;
                 boolean isExternalStorageManager = false;
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -1432,6 +1447,15 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
             fs.icon = R.drawable.files_gallery;
             fs.file = null;
             listAdapter.items.add(fs);
+            if (uz.addon.common.Opt.on(uz.addon.common.Opt.PRIVATE_GALLERY)) { // addon:vault
+                fs = new ListItem();
+                fs.title = "Ilova galereyasi";
+                fs.subtitle = "Ilova ichida saqlangan fayllar";
+                fs.icon = R.drawable.files_gallery;
+                fs.file = null;
+                fs.addonVault = true;
+                listAdapter.items.add(fs);
+            }
         }
 
         if (allowMusic) {

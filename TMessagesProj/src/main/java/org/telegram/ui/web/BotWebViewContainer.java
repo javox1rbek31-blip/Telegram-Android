@@ -4095,7 +4095,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                                         request.setMimeType("image/*");
                                         request.setDescription(getString(R.string.WebDownloading));
                                         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                                        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+                                        uz.addon.vault.Vault.target(getContext(), request, filename); // addon:vault
                                         DownloadManager downloadManager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
                                         if (downloadManager != null) {
                                             downloadManager.enqueue(request);
@@ -4779,6 +4779,46 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                     if (allowMultiple) {
                         intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                     }
+                    if (uz.addon.common.Opt.on(uz.addon.common.Opt.PRIVATE_GALLERY) && !uz.addon.vault.Vault.list(activity).isEmpty()) { // addon:vault
+                        final BotWebViewContainer container = botWebViewContainer;
+                        final ValueCallback<Uri[]> cb = filePathCallback;
+                        final boolean[] handled = new boolean[1];
+                        AlertDialog.Builder b = new AlertDialog.Builder(activity);
+                        b.setTitle("Faylni qayerdan olamiz?");
+                        b.setItems(new CharSequence[]{"Ilova galereyasi", "Telefon"}, (dlg, which) -> {
+                            handled[0] = true;
+                            if (which == 1) {
+                                activity.startActivityForResult(intent, REQUEST_CODE_WEB_VIEW_FILE);
+                                return;
+                            }
+                            uz.addon.vault.VaultPicker.open(activity, picked -> {
+                                Uri[] result = null;
+                                if (picked != null && !picked.isEmpty()) {
+                                    ArrayList<Uri> uris = new ArrayList<>();
+                                    for (java.io.File f : picked) {
+                                        Uri u = uz.addon.vault.Vault.uri(activity, f);
+                                        if (u != null) uris.add(u);
+                                        if (!allowMultiple) break;
+                                    }
+                                    if (!uris.isEmpty()) result = uris.toArray(new Uri[0]);
+                                }
+                                if (container.mFilePathCallback == cb) {
+                                    container.mFilePathCallback = null;
+                                    cb.onReceiveValue(result);
+                                }
+                            });
+                        });
+                        AlertDialog chooser = b.create();
+                        chooser.setOnDismissListener(dlg -> {
+                            if (!handled[0] && container.mFilePathCallback == cb) {
+                                container.mFilePathCallback = null;
+                                cb.onReceiveValue(null);
+                            }
+                        });
+                        chooser.show();
+                        d("onShowFileChooser: true (addon choice)");
+                        return true;
+                    }
                     activity.startActivityForResult(intent, REQUEST_CODE_WEB_VIEW_FILE);
 
                     d("onShowFileChooser: true");
@@ -5029,7 +5069,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                                         request.setDescription(getString(R.string.WebDownloading));
                                         request.setTitle(filename);
                                         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                                        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+                                        uz.addon.vault.Vault.target(getContext(), request, filename); // addon:vault
                                         DownloadManager downloadManager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
                                         if (downloadManager != null) {
                                             downloadManager.enqueue(request);

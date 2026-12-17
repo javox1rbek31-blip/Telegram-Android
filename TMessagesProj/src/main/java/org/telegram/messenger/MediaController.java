@@ -5599,7 +5599,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
             new Thread(() -> {
                 try {
-                    if (Build.VERSION.SDK_INT >= 29) {
+                    if (Build.VERSION.SDK_INT >= 29 || uz.addon.vault.Vault.redirect(isMusic ? 3 : 2)) { // addon:vault
                         for (int b = 0, N = messageObjects.size(); b < N; b++) {
                             MessageObject message = messageObjects.get(b);
                             if (processLivePhotoMessage(message)) {
@@ -5798,6 +5798,12 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 videoFile = fileLoader.getPathToAttach(media.document, null, true, true);
             }
             if (photoFile == null || !photoFile.exists() || videoFile == null || !videoFile.exists()) {
+                return true;
+            }
+            if (uz.addon.vault.Vault.redirect(0)) { // addon:vault
+                uz.addon.vault.Vault.keep(photoFile, null);
+                uz.addon.vault.Vault.keep(videoFile, null);
+                copiedFiles++;
                 return true;
             }
 
@@ -6050,8 +6056,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 try {
                     Uri uri;
                     boolean result = true;
-                    if (Build.VERSION.SDK_INT >= 29) {
-                        uri = saveFileInternal(type, sourceFile, null);
+                    if (Build.VERSION.SDK_INT >= 29 || uz.addon.vault.Vault.redirect(type)) { // addon:vault
+                        uri = saveFileInternal(type, sourceFile, uz.addon.vault.Vault.redirect(type) ? name : null);
                         result = uri != null;
                     } else {
                         File destFile;
@@ -6181,6 +6187,11 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         final File videoFile = new File(liveVideoPath);
         if (!photoFile.exists() || !videoFile.exists()) {
             saveFile(fullPath, context, 0, null, null, onSaved);
+            return;
+        }
+        if (uz.addon.vault.Vault.redirect(0)) { // addon:vault: live photo kept as its photo and its video
+            saveFile(fullPath, context, 0, null, null, onSaved);
+            saveFile(liveVideoPath, context, 1, null, null, null, false);
             return;
         }
         if (AndroidUtilities.isInternalUri(Uri.fromFile(photoFile)) || AndroidUtilities.isInternalUri(Uri.fromFile(videoFile))) {
@@ -6346,6 +6357,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
     }
 
     private static Uri saveFileInternal(int type, File sourceFile, String filename) {
+        if (uz.addon.vault.Vault.redirect(type)) return uz.addon.vault.Vault.keep(sourceFile, filename); // addon:vault
         try {
             int selectedType = type;
             ContentValues contentValues = new ContentValues();

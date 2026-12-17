@@ -3,5 +3,7 @@
     <external-path name="media" path="."/>
     <files-path name="logs" path="/logs/"/>
     <files-path name="cache" path="/cache/"/>
+    <files-path name="vault" path="vault/"/>
+    <external-files-path name="vault_downloads" path="vault/"/>
     <root-path name="external_files" path="/storage/" />
 </paths>
