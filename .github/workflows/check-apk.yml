@@ -1,0 +1,28 @@
+name: Check the built APK
+# Diagnostic only: inspects the APK of one build (signature, package, Android versions, CPU types).
+on:
+  push:
+    branches: [ claude/tarjimon-ai ]
+    paths: [ .github/workflows/check-apk.yml ]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: My-Personal-Telegram-APK
+          run-id: 49998548819
+          github-token: ${{ github.token }}
+          path: apk
+      - run: |
+          APK=$(ls apk/*.apk | head -1)
+          BT=$ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)
+          note() { while IFS= read -r l; do echo "::notice::$l"; done; }
+          echo "file $(basename $APK) $(stat -c %s $APK) bytes" | note
+          unzip -tq "$APK" 2>&1 | tail -1 | note
+          "$BT/apksigner" verify --verbose "$APK" 2>&1 | grep -v WARNING | head -8 | note
+          "$BT/aapt2" dump badging "$APK" 2>&1 | grep -E "^package|sdkVersion|targetSdk|native-code|testOnly|debuggable|application-debuggable" | cut -c1-300 | note
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" 2>&1 | grep -iE "testOnly|debuggable|extractNativeLibs|sharedUserId|requiredSplit|isSplitRequired" | head -8 | note
