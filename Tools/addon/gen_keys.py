@@ -51,6 +51,13 @@ def main(root):
         vals["openrouterKey"] = hmac.new(vals["openrouterKey"].encode("utf-8"), b"maxfiy-app-v1", hashlib.sha256).hexdigest()
         vals["openrouterUrl"] = AI_SERVER + "/api/v1"
         vals["aiServer"] = AI_SERVER
+        # The free models go through the same server, which holds the free AI key too.
+        if vals["freeKey"]:
+            vals["freeUrl"] = AI_SERVER + "/free"
+            vals["freeKey"] = vals["openrouterKey"]
+    else:
+        # No AI server: no key of any kind goes into the APK.
+        vals["openrouterKey"] = vals["freeKey"] = vals["freeUrl"] = ""
     lines = ["package uz.addon.common;", "",
              "/** Written at build time by gen_keys.py from the GitHub secrets: do not edit, never commit. */",
              "public final class AddonKeys {", "", "    private AddonKeys() {", "    }", "",
