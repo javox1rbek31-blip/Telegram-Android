@@ -107,6 +107,7 @@ public final class Niqob {
 
     /** The fingerprint opened it. */
     static void unlockByFinger() {
+        uz.addon.hidden.Hidden.decoy = false;
         synchronized (Niqob.class) {
             failures = 0;
             lockedUntil = 0;
@@ -136,6 +137,12 @@ public final class Niqob {
             if (now < lockedUntil) return false; // during the pause even the right code does nothing
         }
         boolean ok = codeOk(code);
+        boolean decoy = false;
+        if (!ok && uz.addon.common.Opt.hasDecoy() && uz.addon.common.Opt.decoyMatches(code)) { // addon:decoy
+            ok = true;
+            decoy = true;
+        }
+        if (ok) uz.addon.hidden.Hidden.decoy = decoy;
         synchronized (Niqob.class) {
             if (ok) {
                 failures = 0;

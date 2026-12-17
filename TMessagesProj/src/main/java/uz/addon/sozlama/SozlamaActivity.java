@@ -57,6 +57,8 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.FINGERPRINT, "Barmoq izi bilan kirish", "Currency’da natijani bosib turing"));
         SECTIONS.add(new Row(Opt.SHAKE_HIDE, "Silkitganda yashirish", "Telefonni ikki marta silkitsangiz Currency ochiladi"));
         SECTIONS.add(new Row(Opt.INTRUDER, "Noto‘g‘ri kodda rasm olish", "Ikkinchi noto‘g‘ri koddan keyin old kamera rasmi ilova galereyasiga tushadi"));
+        SECTIONS.add("Yashirin chatlar");
+        SECTIONS.add(new Row(Opt.HIDDEN_CHATS, "Yashirin chatlar", "Chatni bosib turing, yuqoridagi menyudan «Yashirish»ni tanlang. Yashirin chatlardan bildirishnoma kelmaydi"));
         SECTIONS.add("Arvoh rejimi");
         SECTIONS.add(new Row(Opt.GHOST_PRIVATE, "Shaxsiy chatlarda", "O‘qiganingiz, yozayotganingiz va onlayn ekaningiz ko‘rinmaydi"));
         SECTIONS.add(new Row(Opt.GHOST_GROUPS, "Guruh va kanallarda", "O‘qiganingiz va yozayotganingiz ko‘rinmaydi. Xabar yozsangiz, Telegram o‘zi o‘qilgan deb belgilaydi"));
@@ -68,7 +70,7 @@ public class SozlamaActivity extends BaseFragment {
     }
 
     private LinearLayout list;
-    private TextSettingsCell codeCell;
+    private TextSettingsCell codeCell, decoyCell;
 
     @Override
     public View createView(Context context) {
@@ -97,6 +99,8 @@ public class SozlamaActivity extends BaseFragment {
 
     private void build(Context context) {
         list.removeAllViews();
+        codeCell = null;
+        decoyCell = null;
         LinearLayout block = null;
         boolean firstSection = true;
         for (int i = 0; i < SECTIONS.size(); i++) {
@@ -115,7 +119,7 @@ public class SozlamaActivity extends BaseFragment {
                     codeCell = new TextSettingsCell(context);
                     codeCell.setBackground(Theme.getSelectorDrawable(false));
                     refreshCode();
-                    codeCell.setOnClickListener(v -> askCode());
+                    codeCell.setOnClickListener(v -> askCode(false));
                     block.addView(codeCell);
                 }
                 continue;
@@ -125,7 +129,8 @@ public class SozlamaActivity extends BaseFragment {
             boolean last = i + 1 >= SECTIONS.size() || SECTIONS.get(i + 1) instanceof String;
             TextCheckCell c = new TextCheckCell(context);
             c.setBackground(Theme.getSelectorDrawable(false));
-            c.setTextAndValueAndCheck(r.title, r.info, Opt.on(r.key), true, !last);
+            boolean extra = Opt.HIDDEN_CHATS.equals(r.key);
+            c.setTextAndValueAndCheck(r.title, r.info, Opt.on(r.key), true, !last || extra);
             c.setOnClickListener(v -> {
                 boolean now = !c.isChecked();
                 if (now && Opt.FINGERPRINT.equals(r.key) && !Opt.hasCode()) {
@@ -138,6 +143,27 @@ public class SozlamaActivity extends BaseFragment {
                 if (OnToggle.listener != null) OnToggle.listener.changed(r.key, now);
             });
             block.addView(c);
+            if (extra) {
+                TextSettingsCell listCell = new TextSettingsCell(context);
+                listCell.setBackground(Theme.getSelectorDrawable(false));
+                listCell.setText("Yashirin chatlar ro‘yxati", true);
+                listCell.setOnClickListener(v -> presentFragment(new uz.addon.hidden.HiddenListActivity()));
+                block.addView(listCell);
+                decoyCell = new TextSettingsCell(context);
+                decoyCell.setBackground(Theme.getSelectorDrawable(false));
+                refreshCode();
+                decoyCell.setOnClickListener(v -> {
+                    if (!Opt.hasCode()) {
+                        BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Avval kirish kodini o‘rnating").show();
+                        return;
+                    }
+                    askCode(true);
+                });
+                block.addView(decoyCell);
+                TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
+                info.setText("Soxta kod bilan kirilsa Telegram ochiladi, lekin yashirin chatlar va bu sahifa ko‘rinmaydi.");
+                block.addView(info);
+            }
         }
         TextInfoPrivacyCell foot = new TextInfoPrivacyCell(context);
         foot.setText("Bu sozlamalar faqat shu telefonda saqlanadi.");
@@ -154,8 +180,12 @@ public class SozlamaActivity extends BaseFragment {
     }
 
     private void refreshCode() {
-        if (codeCell == null) return;
+        if (codeCell == null) {
+            if (decoyCell != null) decoyCell.setTextAndValue("Soxta kod", Opt.hasDecoy() ? "o‘rnatilgan" : "yo‘q", false);
+            return;
+        }
         codeCell.setTextAndValue("Kirish kodi", Opt.hasCode() ? "o‘rnatilgan" : "yo‘q", true);
+        if (decoyCell != null) decoyCell.setTextAndValue("Soxta kod", Opt.hasDecoy() ? "o‘rnatilgan" : "yo‘q", false);
     }
 
     private void askCamera() {
@@ -180,7 +210,7 @@ public class SozlamaActivity extends BaseFragment {
         return e;
     }
 
-    private void askCode() {
+    private void askCode(boolean decoy) {
         Context context = getParentActivity();
         if (context == null) return;
         LinearLayout box = new LinearLayout(context);
@@ -191,8 +221,10 @@ public class SozlamaActivity extends BaseFragment {
         box.addView(a, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
         box.addView(b, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44, 0, 8, 0, 0));
         AlertDialog.Builder bld = new AlertDialog.Builder(context);
-        bld.setTitle("Kirish kodi");
-        bld.setMessage("Currency’da shu sonni yozib, natijani bossangiz Telegram ochiladi.");
+        bld.setTitle(decoy ? "Soxta kod" : "Kirish kodi");
+        bld.setMessage(decoy
+                ? "Currency’da shu sonni yozib, natijani bossangiz Telegram ochiladi, lekin yashirin chatlar ko‘rinmaydi. Kirish kodidan boshqa son bo‘lsin."
+                : "Currency’da shu sonni yozib, natijani bossangiz Telegram ochiladi.");
         bld.setView(box);
         bld.setPositiveButton("Saqlash", (d, w) -> {
             String x = a.getText().toString().trim(), y = b.getText().toString().trim();
@@ -201,17 +233,26 @@ public class SozlamaActivity extends BaseFragment {
                 return;
             }
             new Thread(() -> {
-                Opt.setCode(x);
+                boolean clash = decoy ? Opt.codeMatches(x) : (Opt.hasDecoy() && Opt.decoyMatches(x));
+                if (!clash) {
+                    if (decoy) Opt.setDecoy(x);
+                    else Opt.setCode(x);
+                }
                 AndroidUtilities.runOnUIThread(() -> {
                     refreshCode();
-                    BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_text_check, "Kod saqlandi").show();
+                    BulletinFactory.of(this).createSimpleBulletin(clash ? R.drawable.msg_info : R.drawable.msg_text_check,
+                            clash ? "Kirish kodi va soxta kod bir xil bo‘lmasin" : "Kod saqlandi").show();
                 });
             }, "code").start();
         });
-        if (Opt.hasCode()) {
+        if (decoy ? Opt.hasDecoy() : Opt.hasCode()) {
             bld.setNeutralButton("Kodni o‘chirish", (d, w) -> {
-                Opt.clearCode();
-                Opt.set(Opt.FINGERPRINT, false);
+                if (decoy) {
+                    Opt.clearDecoy();
+                } else {
+                    Opt.clearCode();
+                    Opt.set(Opt.FINGERPRINT, false);
+                }
                 build(context);
             });
         }

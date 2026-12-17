@@ -595,6 +595,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuSubItem readItem;
     @Nullable
     private ActionBarMenuSubItem blockItem;
+    private ActionBarMenuSubItem addonHideItem; // addon:hidden
 
     private float additionalFloatingTranslation;
     private float floatingButtonPanOffset;
@@ -3948,6 +3949,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         undoView.showWithAction(did, UndoView.ACTION_REMOVED_FROM_FOLDER, neverShow.size(), filter, null, null);
                     }
                     hideActionMode(false);
+                } else if (id == uz.addon.hidden.Hidden.MENU_ID) { // addon:hidden
+                    if (!selectedDialogs.isEmpty()) {
+                        uz.addon.hidden.Hidden.hide(currentAccount, new ArrayList<>(selectedDialogs));
+                    }
+                    hideActionMode(true);
                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
                     performSelectedDialogsAction(selectedDialogs, id, true, false);
                 }
@@ -6699,6 +6705,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
+        addonHideItem = otherItem.addSubItem(uz.addon.hidden.Hidden.MENU_ID, R.drawable.msg_secret, "Yashirish"); // addon:hidden
 
         muteItem.setOnLongClickListener(e -> {
             performSelectedDialogsAction(selectedDialogs, mute, true, true);
@@ -10095,6 +10102,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 blockItem.setVisibility(View.VISIBLE);
             }
         }
+        if (addonHideItem != null) { // addon:hidden
+            addonHideItem.setVisibility(uz.addon.hidden.Hidden.canHide() && folderId == 0 ? View.VISIBLE : View.GONE);
+        }
         if (removeFromFolderItem != null) {
             boolean cantRemoveFromFolder = filterTabsView == null || filterTabsView.getVisibility() != View.VISIBLE || filterTabsView.currentTabIsDefault();
             if (!cantRemoveFromFolder) {
@@ -11174,6 +11184,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @NonNull
     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
+        if (frozen && frozenDialogsList != null) {
+            return frozenDialogsList;
+        }
+        return uz.addon.hidden.Hidden.filter(currentAccount, getDialogsArrayRaw(currentAccount, dialogsType, folderId, frozen)); // addon:hidden
+    }
+
+    @NonNull
+    public ArrayList<TLRPC.Dialog> getDialogsArrayRaw(int currentAccount, int dialogsType, int folderId, boolean frozen) { // addon:hidden
         if (frozen && frozenDialogsList != null) {
             return frozenDialogsList;
         }

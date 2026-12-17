@@ -66,25 +66,61 @@ public final class Opt {
     private static final int CODE_ROUNDS = 20_000;
 
     public static boolean hasCode() {
-        return !p().getString("code_hash", "").isEmpty();
+        return has("code");
     }
 
     /** Off the main thread: the hash takes a moment on purpose. */
     public static void setCode(String code) {
-        byte[] salt = new byte[16];
-        new SecureRandom().nextBytes(salt);
-        p().edit().putString("code_salt", hex(salt)).putString("code_hash", hex(hash(salt, code, CODE_ROUNDS))).apply();
+        put("code", code);
     }
 
     public static void clearCode() {
-        p().edit().remove("code_salt").remove("code_hash").apply();
+        drop("code");
+        drop("decoy"); // a decoy code makes no sense without the real one
     }
 
     /** Off the main thread. */
     public static boolean codeMatches(String code) {
-        String h = p().getString("code_hash", "");
+        return matches("code", code);
+    }
+
+    // --- the decoy code (33): opens Telegram with the hidden chats kept hidden ----------------------
+    public static boolean hasDecoy() {
+        return has("decoy");
+    }
+
+    /** Off the main thread. */
+    public static void setDecoy(String code) {
+        put("decoy", code);
+    }
+
+    public static void clearDecoy() {
+        drop("decoy");
+    }
+
+    /** Off the main thread. */
+    public static boolean decoyMatches(String code) {
+        return matches("decoy", code);
+    }
+
+    private static boolean has(String slot) {
+        return !p().getString(slot + "_hash", "").isEmpty();
+    }
+
+    private static void put(String slot, String code) {
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+        p().edit().putString(slot + "_salt", hex(salt)).putString(slot + "_hash", hex(hash(salt, code, CODE_ROUNDS))).apply();
+    }
+
+    private static void drop(String slot) {
+        p().edit().remove(slot + "_salt").remove(slot + "_hash").apply();
+    }
+
+    private static boolean matches(String slot, String code) {
+        String h = p().getString(slot + "_hash", "");
         if (h.isEmpty()) return false;
-        byte[] salt = unhex(p().getString("code_salt", ""));
+        byte[] salt = unhex(p().getString(slot + "_salt", ""));
         return MessageDigest.isEqual(hash(salt, code, CODE_ROUNDS), unhex(h));
     }
 

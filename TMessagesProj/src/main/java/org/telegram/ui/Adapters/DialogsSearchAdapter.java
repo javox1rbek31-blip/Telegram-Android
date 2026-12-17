@@ -284,6 +284,13 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     private boolean filter(Object obj) {
+        if (uz.addon.hidden.Hidden.active()) { // addon:hidden: hidden chats stay out of search
+            long did = 0;
+            if (obj instanceof TLRPC.User) did = ((TLRPC.User) obj).id;
+            else if (obj instanceof TLRPC.Chat) did = -((TLRPC.Chat) obj).id;
+            else if (obj instanceof TLRPC.EncryptedChat) did = org.telegram.messenger.DialogObject.makeEncryptedDialogId(((TLRPC.EncryptedChat) obj).id);
+            if (did != 0 && uz.addon.hidden.Hidden.isHidden(currentAccount, did)) return false;
+        }
         if (dialogsType != DialogsActivity.DIALOGS_TYPE_START_ATTACH_BOT) {
             return true;
         }
@@ -643,6 +650,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                                     continue;
                                 }
                             }
+                            if (msg != null && uz.addon.hidden.Hidden.isHidden(currentAccount, msg.getDialogId())) continue; // addon:hidden
                             searchResultMessages.add(msg);
                             long dialog_id = MessageObject.getDialogId(message);
                             ConcurrentHashMap<Long, Integer> read_max = message.out ? MessagesController.getInstance(currentAccount).dialogs_read_outbox_max : MessagesController.getInstance(currentAccount).dialogs_read_inbox_max;

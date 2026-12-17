@@ -1277,6 +1277,11 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             toDialog.pinnedNum = oldNum;
         }
         Collections.swap(dialogs, fromIndex, toIndex);
+        ArrayList<TLRPC.Dialog> raw = parentFragment.getDialogsArrayRaw(currentAccount, dialogsType, folderId, false); // addon:hidden
+        if (raw != dialogs) {
+            int a = raw.indexOf(fromDialog), b = raw.indexOf(toDialog);
+            if (a >= 0 && b >= 0) Collections.swap(raw, a, b);
+        }
         updateList(null);
     }
 
