@@ -763,11 +763,7 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
         try {
             final PackageInfo pInfo = ApplicationLoader.applicationContext.getPackageManager().getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
             session.app_version = pInfo.versionName + " (" + pInfo.versionCode + ")";
-            if (BuildVars.DEBUG_PRIVATE_VERSION) {
-                session.app_version += " pbeta";
-            } else if (BuildVars.DEBUG_VERSION) {
-                session.app_version += " beta";
-            }
+            // addon:version - no beta tag in the session name
         } catch (Exception e) {
             FileLog.e(e);
         }
