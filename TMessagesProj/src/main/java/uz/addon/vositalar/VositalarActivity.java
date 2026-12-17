@@ -70,6 +70,7 @@ public class VositalarActivity extends BaseFragment {
         TOOLS.add(new Tool("Ilova galereyasi", R.drawable.msg_media, 0xff3e9df5, f -> f.presentFragment(new uz.addon.vault.VaultActivity())));
         TOOLS.add(new Tool("AI bilan gaplashish", R.drawable.msg_voice_unmuted, 0xff7b61ff, f -> f.presentFragment(new uz.addon.ai.OvozliSuhbat())));
         TOOLS.add(new Tool("Rasmni AI bilan o‘zgartirish", R.drawable.msg_photo_settings, 0xffaf52de, f -> f.presentFragment(new uz.addon.ai.RasmAi())));
+        TOOLS.add(new Tool("YouTube", R.drawable.msg_video, 0xffff0033, f -> f.presentFragment(new uz.addon.youtube.YouTube())));
         TOOLS.add(new Tool("Rus tili kartalari", R.drawable.msg_translate, 0xffff9f0a, f -> f.presentFragment(new uz.addon.rus.Kartalar())));
         TOOLS.add(new Tool("O‘yinlar", R.drawable.msg_emoji_activities, 0xffff375f, f -> f.presentFragment(new uz.addon.oyin.Oyinlar())));
         TOOLS.add(new Tool("Parollar daftari", R.drawable.msg_secret, 0xff5e5ce6, f -> f.presentFragment(new uz.addon.parol.Parol())));
