@@ -69,6 +69,9 @@ jobs:
           FREELLM_URL: ${{ secrets.FREELLM_URL }}
           FREELLM_KEY: ${{ secrets.FREELLM_KEY }}
           FREELLM_MODEL: ${{ secrets.FREELLM_MODEL }}
+          TG_PROXY_HOST: ${{ secrets.TG_PROXY_HOST }}
+          TG_PROXY_PORT: ${{ secrets.TG_PROXY_PORT }}
+          TG_PROXY_SECRET: ${{ secrets.TG_PROXY_SECRET }}
         run: python3 Tools/addon/gen_keys.py .
 
       - name: Build Debug APK and run the tests

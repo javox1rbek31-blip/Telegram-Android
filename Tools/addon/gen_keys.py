@@ -6,6 +6,7 @@ them from a quick look only: anyone with the APK and some effort can get them.
 Secrets read (empty = that service is off):
   OPENROUTER_API_KEY, OPENROUTER_MODEL (default anthropic/claude-sonnet-5.5), OPENROUTER_URL
   FREELLM_URL, FREELLM_KEY, FREELLM_MODEL (default gemini-3.5-flash; several: comma separated)
+  TG_PROXY_HOST, TG_PROXY_PORT, TG_PROXY_SECRET (the owner's MTProto proxy, switched on at first start)
   (FREELLMAPI_URL / FREELLMAPI_KEY / FREELLMAPI_MODEL are accepted too, as on the server)
 """
 import os
@@ -39,6 +40,9 @@ def main(root):
         "freeUrl": env("FREELLM_URL", "FREELLMAPI_URL"),
         "freeKey": env("FREELLM_KEY", "FREELLMAPI_KEY"),
         "freeModels": env("FREELLM_MODEL", "FREELLMAPI_MODEL"),
+        "tgProxyHost": env("TG_PROXY_HOST"),
+        "tgProxyPort": env("TG_PROXY_PORT"),
+        "tgProxySecret": env("TG_PROXY_SECRET"),
     }
     lines = ["package uz.addon.common;", "",
              "/** Written at build time by gen_keys.py from the GitHub secrets: do not edit, never commit. */",
