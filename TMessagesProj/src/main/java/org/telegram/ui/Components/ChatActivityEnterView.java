@@ -5069,6 +5069,32 @@ public class ChatActivityEnterView extends FrameLayout implements
         sendButton.setOnLongClickListener(listener != null ? listener : this::onSendLongClick);
     }
 
+    // addon:stiker — typed text goes out as a sticker
+    private boolean addonCanSendAsSticker() {
+        if (messageEditText == null || messageEditText.getText() == null) return false;
+        String t = messageEditText.getText().toString().trim();
+        return t.length() > 0 && t.length() <= 140 && !isEditingMessage() && getStarsPrice() <= 0
+                && stickersEnabled;
+    }
+
+    private void addonSendAsSticker() {
+        if (!addonCanSendAsSticker()) return;
+        final String text = messageEditText.getText().toString().trim();
+        final long dialogId = dialog_id;
+        final MessageObject reply = replyingMessageObject;
+        final MessageObject thread = getThreadMessage();
+        uz.addon.stiker.Stiker.pick(getContext(), text, file -> {
+            if (file == null) return;
+            SendMessagesHelper.prepareSendingDocument(accountInstance, file.getAbsolutePath(), file.getAbsolutePath(), null, null, "image/webp", dialogId, reply, thread, null, null, null, true, 0, null, parentFragment != null ? parentFragment.getMessageChatSendParams() : null, false);
+            if (dialogId == dialog_id && messageEditText != null && text.equals(messageEditText.getText().toString().trim())) {
+                setFieldText("");
+            }
+            if (delegate != null) {
+                delegate.onMessageSend(null, true, 0, 0, 0);
+            }
+        });
+    }
+
     // addon:ovoz — typed text goes out as a voice message, made on the phone
     private boolean addonCanSendAsVoice() {
         return messageEditText != null && messageEditText.getText() != null
@@ -7758,6 +7784,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             ;*/
         }
 
+        if (addonCanSendAsSticker()) { // addon:stiker
+            options.add(R.drawable.msg_sticker, "Stiker qilib yuborish", () -> {
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(false);
+                    messageSendPreview = null;
+                }
+                addonSendAsSticker();
+            });
+        }
         if (addonCanSendAsVoice()) { // addon:ovoz
             options.add(R.drawable.msg_voice_unmuted, "Ovozli xabar qilib yuborish", () -> {
                 if (messageSendPreview != null) {
