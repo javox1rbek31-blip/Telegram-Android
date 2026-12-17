@@ -6,12 +6,15 @@ them from a quick look only: anyone with the APK and some effort can get them.
 Secrets read (empty = that service is off):
   OPENROUTER_API_KEY, OPENROUTER_MODEL (default anthropic/claude-sonnet-5.5), OPENROUTER_URL
   FREELLM_URL, FREELLM_KEY, FREELLM_MODEL (default gemini-3.5-flash; several: comma separated)
-  TG_PROXY_HOST, TG_PROXY_PORT, TG_PROXY_SECRET (the owner's MTProto proxy, switched on at first start)
   (FREELLMAPI_URL / FREELLMAPI_KEY / FREELLMAPI_MODEL are accepted too, as on the server)
 """
+import hashlib
+import hmac
 import os
 import secrets
 import sys
+
+AI_SERVER = "https://ai-server-production-6c63d86b.up.railway.app"
 
 OUT = os.path.join("TMessagesProj", "src", "main", "java", "uz", "addon", "common", "AddonKeys.java")
 
@@ -40,10 +43,14 @@ def main(root):
         "freeUrl": env("FREELLM_URL", "FREELLMAPI_URL"),
         "freeKey": env("FREELLM_KEY", "FREELLMAPI_KEY"),
         "freeModels": env("FREELLM_MODEL", "FREELLMAPI_MODEL"),
-        "tgProxyHost": env("TG_PROXY_HOST"),
-        "tgProxyPort": env("TG_PROXY_PORT"),
-        "tgProxySecret": env("TG_PROXY_SECRET"),
+        "aiServer": "",
     }
+    # The owner's AI server on Railway keeps the OpenRouter key. The app gets only a token made
+    # from the key (the server makes the same one), so the key itself is not in the APK.
+    if vals["openrouterKey"] and AI_SERVER:
+        vals["openrouterKey"] = hmac.new(vals["openrouterKey"].encode("utf-8"), b"maxfiy-app-v1", hashlib.sha256).hexdigest()
+        vals["openrouterUrl"] = AI_SERVER + "/api/v1"
+        vals["aiServer"] = AI_SERVER
     lines = ["package uz.addon.common;", "",
              "/** Written at build time by gen_keys.py from the GitHub secrets: do not edit, never commit. */",
              "public final class AddonKeys {", "", "    private AddonKeys() {", "    }", "",
