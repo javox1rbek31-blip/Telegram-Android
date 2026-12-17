@@ -5069,6 +5069,60 @@ public class ChatActivityEnterView extends FrameLayout implements
         sendButton.setOnLongClickListener(listener != null ? listener : this::onSendLongClick);
     }
 
+    // addon:ovoz — typed text goes out as a voice message, made on the phone
+    private boolean addonCanSendAsVoice() {
+        return messageEditText != null && messageEditText.getText() != null
+                && messageEditText.getText().toString().trim().length() > 0
+                && !isEditingMessage() && sendVoiceEnabled && getStarsPrice() <= 0
+                && !uz.addon.ovoz.Ovoz.busy();
+    }
+
+    private void addonSendAsVoice() {
+        if (!addonCanSendAsVoice()) return;
+        final String text = messageEditText.getText().toString().trim();
+        final long dialogId = dialog_id;
+        final int account = currentAccount;
+        final MessageObject reply = replyingMessageObject;
+        final MessageObject thread = getThreadMessage();
+        final View field = messageEditText;
+        field.setAlpha(0.5f);
+        uz.addon.ovoz.Ovoz.make(getContext(), text, (ogg, seconds, waveform) -> {
+            field.setAlpha(1f);
+            if (ogg == null) {
+                android.widget.Toast.makeText(getContext(), "Ovozga aylantirib bo‘lmadi. Telefonda matnni o‘qish dasturi (Google TTS) kerak.", android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            TLRPC.TL_document doc = new TLRPC.TL_document();
+            doc.file_reference = new byte[0];
+            doc.dc_id = Integer.MIN_VALUE;
+            doc.id = SharedConfig.getLastLocalId();
+            doc.user_id = UserConfig.getInstance(account).getClientUserId();
+            doc.mime_type = "audio/ogg";
+            doc.date = ConnectionsManager.getInstance(account).getCurrentTime();
+            doc.size = (int) ogg.length();
+            TLRPC.TL_documentAttributeAudio audio = new TLRPC.TL_documentAttributeAudio();
+            audio.voice = true;
+            audio.waveform = waveform;
+            if (waveform != null) {
+                audio.flags |= 4;
+            }
+            audio.duration = Math.max(1, seconds);
+            doc.attributes.add(audio);
+            SharedConfig.saveConfig();
+            SendMessagesHelper.SendMessageParams params = SendMessagesHelper.SendMessageParams.of(doc, null, ogg.getAbsolutePath(), dialogId, reply, thread, null, null, null, null, true, 0, 0, 0, null, null, false);
+            params.sendMessageChatArguments = parentFragment != null ? parentFragment.getMessageChatSendParams() : null;
+            params.monoForumPeer = getSendMonoForumPeerId();
+            params.suggestionParams = getSendMessageSuggestionParams();
+            SendMessagesHelper.getInstance(account).sendMessage(params);
+            if (dialogId == dialog_id && messageEditText != null && text.equals(messageEditText.getText().toString().trim())) {
+                setFieldText("");
+            }
+            if (delegate != null) {
+                delegate.onMessageSend(null, true, 0, 0, 0);
+            }
+        });
+    }
+
     public long getStarsPrice() {
         return parentFragment != null ?
                 parentFragment.getMessagesController().getSendPaidMessagesStars(parentFragment.getDialogId()) :
@@ -7704,6 +7758,15 @@ public class ChatActivityEnterView extends FrameLayout implements
             ;*/
         }
 
+        if (addonCanSendAsVoice()) { // addon:ovoz
+            options.add(R.drawable.msg_voice_unmuted, "Ovozli xabar qilib yuborish", () -> {
+                if (messageSendPreview != null) {
+                    messageSendPreview.dismiss(false);
+                    messageSendPreview = null;
+                }
+                addonSendAsVoice();
+            });
+        }
         if (sendWithoutSoundButtonValue) {
             options.add(R.drawable.input_notify_off, getString(R.string.SendWithoutSound), () -> {
                 sentFromPreview = System.currentTimeMillis();
