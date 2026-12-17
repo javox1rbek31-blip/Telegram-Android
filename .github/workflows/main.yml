@@ -14,6 +14,14 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Check that no secret key is written in the code
+        # Keys come only from GitHub secrets at build time. If one was pasted into the code, stop here.
+        run: |
+          if git grep -nE 'sk-or-v1-[A-Za-z0-9]{20}|sk-[A-Za-z0-9]{32,}|gsk_[A-Za-z0-9]{20}' -- ':!*.so' ':!*.a'; then
+            echo "A secret key is written in the code. Remove it; keys belong in GitHub secrets."
+            exit 1
+          fi
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -63,10 +71,21 @@ jobs:
           FREELLM_MODEL: ${{ secrets.FREELLM_MODEL }}
         run: python3 Tools/addon/gen_keys.py .
 
-      - name: Build Debug APK
+      - name: Build Debug APK and run the tests
+        # One Gradle run: the APK is compiled, then the quick unit tests run on the
+        # already compiled code. Any compile error or failed test stops here, so no APK is uploaded.
         run: |
           chmod +x gradlew
-          ./gradlew assembleAfatDebug
+          ./gradlew assembleAfatDebug :TMessagesProj:testDebugUnitTest
+
+      - name: Check the APK
+        run: |
+          APK=$(ls TMessagesProj_App/build/outputs/apk/afat/debug/*.apk | head -1)
+          test -n "$APK"
+          SIZE=$(stat -c %s "$APK")
+          echo "APK: $APK ($SIZE bytes)"
+          test "$SIZE" -gt 20000000
+          unzip -l "$APK" | grep -q 'classes.dex'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
