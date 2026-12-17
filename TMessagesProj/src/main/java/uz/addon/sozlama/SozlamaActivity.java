@@ -72,6 +72,7 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add("Xabarlar");
         SECTIONS.add(new Row(Opt.KEEP_DELETED, "O‘chirilgan xabarlarni saqlash", "Boshqalar o‘chirgan xabar sizda qoladi, yonida «o‘chirildi» yozuvi turadi"));
         SECTIONS.add(new Row(Opt.EDIT_HISTORY, "Tahrir tarixi", "Xabar tahrirlansa, eski matni saqlanadi. Xabarni bosib turib «Tahrir tarixi»ni tanlang"));
+        SECTIONS.add(new Row(Opt.TONE_CHECK, "Ohangni tekshirish", "Yuborishdan oldin AI xabarni o‘qiydi. Qo‘pol eshitilsa ogohlantirib, yumshoqroq variantini taklif qiladi. Yoqilsa xabar matni AI xizmatiga yuboriladi"));
         SECTIONS.add("Tarjima");
         SECTIONS.add(new Row(Opt.TG_TRANSLATE, "Telegram’ning o‘z tarjimasi", "Yoqilsa Telegram tarjima qiladi, o‘chiq bo‘lsa AI tarjima qiladi"));
     }

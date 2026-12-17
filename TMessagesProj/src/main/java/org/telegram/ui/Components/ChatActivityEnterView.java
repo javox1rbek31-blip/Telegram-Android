@@ -11767,6 +11767,9 @@ public class ChatActivityEnterView extends FrameLayout implements
     }
 
     protected boolean sendMessageInternal(boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars, boolean allowConfirm) {
+        if (uz.addon.ohang.Ohang.interceptSend(this, () -> sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, allowConfirm))) { // addon:ohang:send
+            return false;
+        }
         if (uz.addon.tarjimon.Tarjimon.interceptSend(this, () -> sendMessageInternal(notify, scheduleDate, scheduleRepeatPeriod, payStars, allowConfirm))) { // addon:tarjimon:send
             return false;
         }

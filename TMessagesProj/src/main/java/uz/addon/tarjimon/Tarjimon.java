@@ -643,6 +643,11 @@ public final class Tarjimon {
         }
     }
 
+    /** True while Tarjimon itself is sending a translation (the tone check leaves it alone). */
+    public static boolean sending() {
+        return bypass;
+    }
+
     private static void send(ChatActivityEnterView view, String text, Runnable sendAgain) {
         view.setFieldText(text);
         LAST_OUT.put(view, text);
