@@ -68,6 +68,9 @@ public class VositalarActivity extends BaseFragment {
 
     static {
         TOOLS.add(new Tool("Ilova galereyasi", R.drawable.msg_media, 0xff3e9df5, f -> f.presentFragment(new uz.addon.vault.VaultActivity())));
+        TOOLS.add(new Tool("Parollar daftari", R.drawable.msg_secret, 0xff5e5ce6, f -> f.presentFragment(new uz.addon.parol.Parol())));
+        TOOLS.add(new Tool("Havolani tekshirish", R.drawable.msg_link, 0xff30b0c7, f -> f.presentFragment(new uz.addon.xavf.Havola())));
+        TOOLS.add(new Tool("APK tekshiruvi", R.drawable.msg_info, 0xff34c759, f -> f.presentFragment(new uz.addon.xavf.ApkCheck())));
         TOOLS.add(new Tool("Sozlamalar", R.drawable.msg_settings, 0xff8e8e93, f -> f.presentFragment(new uz.addon.sozlama.SozlamaActivity())));
     }
 
