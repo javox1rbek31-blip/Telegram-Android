@@ -36,6 +36,50 @@ def read_all(s, limit=200000):
     return out
 
 
+def inner_https(s, name):
+    # TLS inside the tunnel's TLS: wrap_socket would bypass the outer layer, so use memory buffers.
+    inc, out = ssl.MemoryBIO(), ssl.MemoryBIO()
+    t = ssl.create_default_context().wrap_bio(inc, out, server_hostname=name)
+
+    def flush():
+        d = out.read()
+        if d:
+            s.sendall(d)
+
+    def pump():
+        d = s.recv(65536)
+        if not d:
+            inc.write_eof()
+            return False
+        inc.write(d)
+        return True
+
+    while True:
+        try:
+            t.do_handshake()
+            break
+        except ssl.SSLWantReadError:
+            flush()
+            if not pump():
+                raise
+    flush()
+    t.write(b"GET / HTTP/1.1\r\nHost: " + name.encode() + b"\r\nConnection: close\r\n\r\n")
+    flush()
+    body = b""
+    while len(body) < 200000:
+        try:
+            d = t.read(65536)
+            if not d:
+                break
+            body += d
+        except ssl.SSLWantReadError:
+            if not pump():
+                break
+        except (ssl.SSLZeroReturnError, ssl.SSLEOFError):
+            break
+    return body
+
+
 ok = True
 for h in HOSTS:
     try:
@@ -58,9 +102,7 @@ for h in HOSTS:
         if " 101 " not in status:
             ok = False
             continue
-        t = ssl.create_default_context().wrap_socket(s, server_hostname="example.com")
-        t.sendall(b"GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")
-        body = read_all(t).decode(errors="replace")
+        body = inner_https(s, "example.com").decode(errors="replace")
         good = "Example Domain" in body
         print(h, "https page ok:", good)
         ok = ok and good
