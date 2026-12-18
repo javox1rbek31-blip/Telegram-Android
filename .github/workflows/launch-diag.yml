@@ -47,10 +47,16 @@ jobs:
             adb shell monkey -p org.telegram.messenger.beta -c android.intent.category.LAUNCHER 1
             sleep 6
             (adb shell am start -W -n org.telegram.messenger.beta/org.telegram.ui.LaunchActivity > /tmp/start.txt 2>&1 &)
-            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do sleep 1.5; P=$(adb shell pidof org.telegram.messenger.beta | tr -d '\r'); [ -z "$P" ] && { echo "no process"; continue; }; echo "===== sample $i at $(date +%T) pid $P"; adb shell debuggerd -j $P 2>/dev/null | awk '/^"main"/{f=1} f&&/^$/{exit} f' | head -30; done
+            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do sleep 1.5; done
             sleep 10
             cat /tmp/start.txt
             adb logcat -d > /tmp/logcat.txt
             grep -E "ANR in|FATAL|Displayed org.telegram|Choreographer.*Skipped" /tmp/logcat.txt | head -30 || true
             for f in $(adb shell ls /data/anr 2>/dev/null | tr -d '\r'); do echo "===== /data/anr/$f"; adb shell cat /data/anr/$f | awk '/^"main"/{f=1} f&&/^$/{exit} f' | head -60; done
             adb shell dumpsys activity exit-info org.telegram.messenger.beta | head -40 || true
+            echo "===== native crash in logcat"
+            grep -E "Fatal signal|DEBUG   :|libc    :|CRASH" /tmp/logcat.txt | head -120 || true
+            echo "===== log lines from the app just before the crash"
+            P1=$(grep -m1 "Fatal signal" /tmp/logcat.txt | awk '{print $3}')
+            [ -n "$P1" ] && grep " $P1 " /tmp/logcat.txt | grep -v "DEBUG   :" | tail -60 || true
+            for t in $(adb shell ls /data/tombstones 2>/dev/null | tr -d '\r' | grep -v pb); do echo "===== tombstone $t"; adb shell cat /data/tombstones/$t | head -120; done
