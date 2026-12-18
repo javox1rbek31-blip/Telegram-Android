@@ -62,6 +62,8 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.NO_SCREENSHOT, "Skrinshotni taqiqlash", "Ilova ichida skrinshot va ekran videosi qora chiqadi, oxirgi ilovalar ro‘yxatida ham ko‘rinmaydi. Xato videosini yozish uchun vaqtincha o‘chiring"));
         SECTIONS.add(new Row(Opt.PRIVATE_KEYBOARD, "Maxfiy klaviatura", "Klaviatura bu ilovada yozganlaringizni eslab qolmaydi va o‘rganmaydi"));
         SECTIONS.add(new Row(Opt.CLIP_CLEAR, "Nusxani 1 daqiqada o‘chirish", "Ilovada nusxa olingan matn 1 daqiqadan keyin telefon xotirasidan o‘chadi"));
+        SECTIONS.add("Bildirishnomalar");
+        SECTIONS.add(new Row(Opt.INAPP_ONLY, "Faqat ilova ichida", "Xabar va qo‘ng‘iroqlar faqat ilova ochiq turganda ko‘rinadi. Ilovadan tashqarida hech narsa chiqmaydi: na yozuv, na ovoz, na belgidagi raqam. Qo‘ng‘iroq qilgan odamda chaqiruv javobsiz tugaydi"));
         SECTIONS.add("Yashirin chatlar");
         SECTIONS.add(new Row(Opt.HIDDEN_CHATS, "Yashirin chatlar", "Chatni bosib turing, yuqoridagi menyudan «Yashirish»ni tanlang. Yashirin chatlardan bildirishnoma kelmaydi"));
         SECTIONS.add("Galereya va xotira");
@@ -72,7 +74,7 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.PRAYER_WEATHER, "Namoz vaqtlari va ob-havo", "Tanlangan hudud bo‘yicha. Joylashuvingiz olinmaydi, hududni o‘zingiz tanlaysiz"));
         SECTIONS.add(new Row(Opt.DAILY_STATS, "Kunlik hisobot", "Bugun ilovada qancha vaqt bo‘ldingiz, nechta xabar yubordingiz va nechta so‘z tarjima qilindi. Faqat shu telefonda"));
         SECTIONS.add("Arvoh rejimi");
-        SECTIONS.add(new Row(Opt.GHOST_PRIVATE, "Shaxsiy chatlarda", "O‘qiganingiz, yozayotganingiz va onlayn ekaningiz ko‘rinmaydi"));
+        SECTIONS.add(new Row(Opt.GHOST_PRIVATE, "Shaxsiy chatlarda", "O‘qiganingiz, yozayotganingiz va onlayn ekaningiz ko‘rinmaydi. Javob yozsangiz, chat o‘qilgan deb belgilanadi"));
         SECTIONS.add(new Row(Opt.GHOST_GROUPS, "Guruh va kanallarda", "O‘qiganingiz va yozayotganingiz ko‘rinmaydi. Xabar yozsangiz, Telegram o‘zi o‘qilgan deb belgilaydi"));
         SECTIONS.add("Xabarlar");
         SECTIONS.add(new Row(Opt.KEEP_DELETED, "O‘chirilgan xabarlarni saqlash", "Boshqalar o‘chirgan xabar sizda qoladi, yonida «o‘chirildi» yozuvi turadi"));
@@ -200,6 +202,13 @@ public class SozlamaActivity extends BaseFragment {
                 if (Opt.CLEANER.equals(r.key)) uz.addon.vault.Cleaner.apply(now);
                 if (Opt.SHAKE_HIDE.equals(r.key)) uz.addon.niqob.Niqob.shakeChanged(getParentActivity(), now);
                 if (Opt.NO_SCREENSHOT.equals(r.key)) uz.addon.ekran.Secure.changed(getParentActivity(), now);
+                if (Opt.INAPP_ONLY.equals(r.key)) {
+                    for (int a = 0; a < org.telegram.messenger.UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                        if (org.telegram.messenger.UserConfig.isValidAccount(a) && org.telegram.messenger.UserConfig.getInstance(a).isClientActivated()) {
+                            org.telegram.messenger.NotificationsController.getInstance(a).updateBadge();
+                        }
+                    }
+                }
                 c.setChecked(now);
                 if (OnToggle.listener != null) OnToggle.listener.changed(r.key, now);
             });

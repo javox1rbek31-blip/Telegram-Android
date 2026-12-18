@@ -4001,6 +4001,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public boolean onLongClick(View v) {
                     WebView.HitTestResult result = getHitTestResult();
+                    if (uz.addon.miniapp.MiniAppNet.noLinkMenu(result.getType())) return true; // addon:miniapp: no link or picture menu on long press
                     if (result.getType() == WebView.HitTestResult.SRC_ANCHOR_TYPE) {
                         final String url = result.getExtra();
                         AndroidUtilities.runOnUIThread(() -> {

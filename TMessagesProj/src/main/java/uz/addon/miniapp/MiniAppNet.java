@@ -73,6 +73,17 @@ public final class MiniAppNet {
         return new java.net.Proxy(java.net.Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", l.getLocalPort()));
     }
 
+    /**
+     * A long press on a link or a picture in a mini app shows no menu at all: its choices could
+     * open the address outside the app (in the phone's browser, with the phone's own address).
+     * A long press in a text box still lets him select and paste.
+     */
+    public static boolean noLinkMenu(int hitType) {
+        return hitType == android.webkit.WebView.HitTestResult.SRC_ANCHOR_TYPE
+                || hitType == android.webkit.WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE
+                || hitType == android.webkit.WebView.HitTestResult.IMAGE_TYPE;
+    }
+
     /** Android's own download service can't use our server, so it would show the real IP: stop it while a server is chosen. */
     public static boolean blockSystemDownload(android.content.Context ctx) {
         if (!active()) return false;

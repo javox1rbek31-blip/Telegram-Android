@@ -18709,6 +18709,9 @@ public class MessagesController extends BaseController implements NotificationCe
                                 }
                                 continue;
                             }
+                            if (uz.addon.common.Quiet.hideNow()) { // addon:quiet: outside the app the call is not shown; it rings out on the caller's side
+                                continue;
+                            }
                             boolean notificationsDisabled = false;
                             if (!NotificationManagerCompat.from(ApplicationLoader.applicationContext).areNotificationsEnabled()) {
                                 notificationsDisabled = true;

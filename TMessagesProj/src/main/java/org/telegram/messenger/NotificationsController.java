@@ -1858,6 +1858,7 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     private void setBadge(int count) {
+        if (uz.addon.common.Quiet.on()) count = 0; // addon:quiet: no number on the icon
         if (lastBadgeCount == count) {
             return;
         }
@@ -3359,6 +3360,14 @@ public class NotificationsController extends BaseController implements Notificat
         });
     }
 
+    /** addon:quiet: he left the app, take this account's notifications off the phone. */
+    public void addonHideAll() {
+        notificationsQueue.postRunnable(() -> {
+            dismissNotification();
+            setBadge(0);
+        });
+    }
+
     private void dismissNotification() {
         FileLog.d("NotificationsController dismissNotification");
         try {
@@ -4179,6 +4188,10 @@ public class NotificationsController extends BaseController implements Notificat
     }
 
     private void showOrUpdateNotification(boolean notifyAboutLast) {
+        if (uz.addon.common.Quiet.hideNow()) { // addon:quiet: nothing shows outside the app
+            dismissNotification();
+            return;
+        }
         if (!getUserConfig().isClientActivated() || pushMessages.isEmpty() && storyPushMessages.isEmpty() || !SharedConfig.showNotificationsForAllAccounts && currentAccount != UserConfig.selectedAccount) {
             dismissNotification();
             return;

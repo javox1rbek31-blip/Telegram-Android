@@ -14787,6 +14787,13 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    /** addon:vault: photos and videos picked from the app's own gallery go as photos and videos, not as files. */
+    public void addonSendVaultMedia(ArrayList<SendMessagesHelper.SendingMediaInfo> photos, boolean notify, long payStars) {
+        if (photos == null || photos.isEmpty()) return;
+        SendMessagesHelper.prepareSendingMedia(getAccountInstance(), photos, dialog_id, replyingMessageObject, getThreadMessage(), null, replyingQuote, false, photos.size() > 1, editingMessageObject, notify, 0, 0, chatMode, false, null, getMessageChatSendParams(), 0, false, payStars, getSendMonoForumPeerId(), getSendMessageSuggestionParams());
+        afterMessageSend();
+    }
+
     @Override
     public void didSelectPhotos(ArrayList<SendMessagesHelper.SendingMediaInfo> photos, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long payStars) {
         fillEditingMediaWithCaption(photos.get(0).caption, photos.get(0).entities);

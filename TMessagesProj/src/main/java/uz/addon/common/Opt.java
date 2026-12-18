@@ -44,6 +44,7 @@ public final class Opt {
     public static final String THIEF_TRAP = "thief_trap";         // 72: secret word rings the phone and sends its location
     public static final String TG_TRANSLATE = "tg_translate";     // translate with Telegram's own translator, not AI
     public static final String WIPE_AFTER_5 = "wipe_after_5";     // 5 wrong codes in a row: log out and erase the app's data
+    public static final String INAPP_ONLY = "inapp_only_notify";  // messages and calls show only while the app is open
 
     private static SharedPreferences p() {
         return ApplicationLoader.applicationContext.getSharedPreferences("addon_opts", Context.MODE_PRIVATE);
@@ -84,6 +85,7 @@ public final class Opt {
             case PRIVATE_GALLERY:
             case KEEP_DELETED:
             case EDIT_HISTORY:
+            case INAPP_ONLY:
                 return true;
             default:
                 return false;

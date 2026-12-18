@@ -445,7 +445,13 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
                                 return;
                             }
                             AlertsCreator.ensurePaidMessageConfirmation(parentAlert.currentAccount, parentAlert.getDialogId(), media.size() + docs.size() + parentAlert.getAdditionalMessagesCount(), payStars -> {
-                                if (!media.isEmpty()) delegate.didSelectPhotos(media, true, 0, 0, payStars);
+                                if (!media.isEmpty()) {
+                                    if (parentAlert.baseFragment instanceof org.telegram.ui.ChatActivity) {
+                                        ((org.telegram.ui.ChatActivity) parentAlert.baseFragment).addonSendVaultMedia(media, true, payStars);
+                                    } else {
+                                        delegate.didSelectPhotos(media, true, 0, 0, payStars);
+                                    }
+                                }
                                 if (!docs.isEmpty()) delegate.didSelectFiles(docs, null, null, null, true, 0, 0, 0, false, media.isEmpty() ? payStars : 0);
                                 parentAlert.dismiss(true);
                             });

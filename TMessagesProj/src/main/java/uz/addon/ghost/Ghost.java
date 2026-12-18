@@ -47,34 +47,44 @@ public final class Ghost {
         if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId) || !hides(dialogId)) return;
         AndroidUtilities.runOnUIThread(() -> {
             long now = System.currentTimeMillis();
-            long key = dialogId * 8 + account;
+            long key = dialogId * 16 + account;
             Long last = lastReply.get(key);
             if (last != null && now - last < 2000) return;
             lastReply.put(key, now);
-            MessagesController mc = MessagesController.getInstance(account);
-            TLRPC.Dialog d = mc.dialogs_dict.get(dialogId);
-            int max = d == null ? 0 : Math.max(d.top_message, d.read_inbox_max_id);
-            if (max <= 0) return;
-            TLRPC.InputPeer peer = mc.getInputPeer(dialogId);
-            if (peer == null) return;
-            TLObject req;
-            if (peer instanceof TLRPC.TL_inputPeerChannel) {
-                TLRPC.TL_channels_readHistory r = new TLRPC.TL_channels_readHistory();
-                r.channel = mc.getInputChannel(-dialogId);
-                r.max_id = max;
-                req = r;
-            } else {
-                TLRPC.TL_messages_readHistory r = new TLRPC.TL_messages_readHistory();
-                r.peer = peer;
-                r.max_id = max;
-                req = r;
+            // At this moment the new message still has its temporary (negative) number, so the
+            // chat's newest number is only known once Telegram's servers have taken the message.
+            markRead(account, dialogId, 0);
+        });
+    }
+
+    private static void markRead(int account, long dialogId, int tries) {
+        MessagesController mc = MessagesController.getInstance(account);
+        TLRPC.Dialog d = mc.dialogs_dict.get(dialogId);
+        if (d == null) return;
+        if (d.top_message <= 0) {
+            if (tries < 30) AndroidUtilities.runOnUIThread(() -> markRead(account, dialogId, tries + 1), 1000);
+            return;
+        }
+        int max = Math.max(d.top_message, d.read_inbox_max_id);
+        TLRPC.InputPeer peer = mc.getInputPeer(dialogId);
+        if (peer == null) return;
+        TLObject req;
+        if (peer instanceof TLRPC.TL_inputPeerChannel) {
+            TLRPC.TL_channels_readHistory r = new TLRPC.TL_channels_readHistory();
+            r.channel = mc.getInputChannel(-dialogId);
+            r.max_id = max;
+            req = r;
+        } else {
+            TLRPC.TL_messages_readHistory r = new TLRPC.TL_messages_readHistory();
+            r.peer = peer;
+            r.max_id = max;
+            req = r;
+        }
+        ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
+            if (res instanceof TLRPC.TL_messages_affectedMessages) {
+                TLRPC.TL_messages_affectedMessages a = (TLRPC.TL_messages_affectedMessages) res;
+                AndroidUtilities.runOnUIThread(() -> mc.processNewDifferenceParams(-1, a.pts, -1, a.pts_count));
             }
-            ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
-                if (res instanceof TLRPC.TL_messages_affectedMessages) {
-                    TLRPC.TL_messages_affectedMessages a = (TLRPC.TL_messages_affectedMessages) res;
-                    AndroidUtilities.runOnUIThread(() -> mc.processNewDifferenceParams(-1, a.pts, -1, a.pts_count));
-                }
-            });
         });
     }
 }
