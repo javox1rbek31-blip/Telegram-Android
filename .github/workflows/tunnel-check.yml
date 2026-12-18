@@ -1,0 +1,17 @@
+name: Mini App server check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ claude/tarjimon-ai ]
+    paths: [ '.github/workflows/tunnel-check.yml', 'Tools/addon/tunnel_check.py' ]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check both Mini App servers
+        env:
+          APP_TOKEN: ${{ secrets.APP_TOKEN }}
+        run: python3 Tools/addon/tunnel_check.py
