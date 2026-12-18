@@ -1,6 +1,9 @@
 name: Launch freeze check
 
 on:
+  push:
+    branches: [claude/tarjimon-ai]
+    paths: [.github/workflows/launch-diag.yml]
   workflow_dispatch:
     inputs:
       run_id:
@@ -20,7 +23,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n My-Personal-Telegram-APK -D apk
+          gh run download "${{ inputs.run_id || '50235230751' }}" -R "${{ github.repository }}" -n My-Personal-Telegram-APK -D apk
           cp "$(ls apk/*.apk | head -1)" /tmp/app.apk
           ls -la /tmp/app.apk
       - name: Enable KVM
