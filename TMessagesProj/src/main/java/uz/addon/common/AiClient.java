@@ -57,8 +57,9 @@ public final class AiClient {
     private static final long BUSY_PAUSE = 20_000;       // a free model that said "busy"
     private static final long FREE_PAUSE = 120_000;      // after FREE_STRIKES failures in a row
     private static final int FREE_STRIKES = 3;
-    private static final long FIRST_WAIT = 75_000;       // chat: no first word after this long: the next model
-    private static final long STALL = 45_000;            // chat: silent in the middle this long: the next model
+    private static final long FIRST_WAIT = 12_000;       // chat, free model: no first word after this long: the next model
+    private static final long OR_FIRST_WAIT = 30_000;    // chat, the last model (OpenRouter)
+    private static final long STALL = 15_000;            // chat: silent in the middle this long: the next model
 
     private static final Object LOCK = new Object();
     private static final Map<String, long[]> freeState = new HashMap<>(); // model -> {paused until, failures in a row}
@@ -417,12 +418,13 @@ public final class AiClient {
         if (openRouter) {
             body.put("max_tokens", OR_MAX_TOKENS).put("reasoning", new JSONObject().put("effort", "low"));
         } else {
-            body.put("max_tokens", 16000).put("reasoning_effort", "low");
+            // No long "thinking" before the first word: that is what made the answers slow.
+            body.put("max_tokens", 8000).put("reasoning_effort", "none");
         }
         HttpURLConnection c = null;
-        for (int attempt = 0; attempt < 2; attempt++) {
+        for (int attempt = 0; attempt < 3; attempt++) {
             c = openRouter
-                    ? open(orBase() + "/chat/completions", AddonKeys.openrouterKey(), body, (int) FIRST_WAIT, true, true)
+                    ? open(orBase() + "/chat/completions", AddonKeys.openrouterKey(), body, (int) OR_FIRST_WAIT, true, true)
                     : open(freeBase() + "/v1/chat/completions", AddonKeys.freeKey(), body, (int) FIRST_WAIT, true, false);
             int code;
             try {
@@ -434,7 +436,9 @@ public final class AiClient {
             }
             if (code == 400 && !openRouter && body.has("reasoning_effort")) {
                 c.disconnect();
-                body.remove("reasoning_effort"); // this model does not take it: asked again without
+                // this model does not take "none": "low", then nothing
+                if ("none".equals(body.optString("reasoning_effort"))) body.put("reasoning_effort", "low");
+                else body.remove("reasoning_effort");
                 continue;
             }
             if (code != 200) {

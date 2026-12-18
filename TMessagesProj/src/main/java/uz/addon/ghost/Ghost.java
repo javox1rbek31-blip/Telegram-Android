@@ -1,6 +1,11 @@
 package uz.addon.ghost;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLObject;
+import org.telegram.tgnet.TLRPC;
 
 import uz.addon.common.Opt;
 
@@ -22,5 +27,54 @@ public final class Ghost {
     /** True when "online" should not be sent at all. */
     public static boolean hidesOnline() {
         return Opt.on(Opt.GHOST_PRIVATE) || Opt.on(Opt.GHOST_GROUPS);
+    }
+
+    private static final android.util.LongSparseArray<Long> lastReply = new android.util.LongSparseArray<>();
+
+    /** True for the requests that put a new message of his into a chat. */
+    public static boolean isSend(TLObject req) {
+        return req instanceof TLRPC.TL_messages_sendMessage || req instanceof TLRPC.TL_messages_sendMedia
+                || req instanceof TLRPC.TL_messages_sendMultiMedia || req instanceof TLRPC.TL_messages_forwardMessages
+                || req instanceof TLRPC.TL_messages_sendInlineBotResult;
+    }
+
+    /**
+     * He wrote in a ghost chat. A reply shows he has seen the chat anyway, so, as Telegram
+     * itself does on a reply, Telegram's servers are now told the chat is read. Otherwise the
+     * servers still count it unread and the chat turns unread again on this phone.
+     */
+    public static void replied(int account, long dialogId) {
+        if (dialogId == 0 || DialogObject.isEncryptedDialog(dialogId) || !hides(dialogId)) return;
+        AndroidUtilities.runOnUIThread(() -> {
+            long now = System.currentTimeMillis();
+            long key = dialogId * 8 + account;
+            Long last = lastReply.get(key);
+            if (last != null && now - last < 2000) return;
+            lastReply.put(key, now);
+            MessagesController mc = MessagesController.getInstance(account);
+            TLRPC.Dialog d = mc.dialogs_dict.get(dialogId);
+            int max = d == null ? 0 : Math.max(d.top_message, d.read_inbox_max_id);
+            if (max <= 0) return;
+            TLRPC.InputPeer peer = mc.getInputPeer(dialogId);
+            if (peer == null) return;
+            TLObject req;
+            if (peer instanceof TLRPC.TL_inputPeerChannel) {
+                TLRPC.TL_channels_readHistory r = new TLRPC.TL_channels_readHistory();
+                r.channel = mc.getInputChannel(-dialogId);
+                r.max_id = max;
+                req = r;
+            } else {
+                TLRPC.TL_messages_readHistory r = new TLRPC.TL_messages_readHistory();
+                r.peer = peer;
+                r.max_id = max;
+                req = r;
+            }
+            ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
+                if (res instanceof TLRPC.TL_messages_affectedMessages) {
+                    TLRPC.TL_messages_affectedMessages a = (TLRPC.TL_messages_affectedMessages) res;
+                    AndroidUtilities.runOnUIThread(() -> mc.processNewDifferenceParams(-1, a.pts, -1, a.pts_count));
+                }
+            });
+        });
     }
 }

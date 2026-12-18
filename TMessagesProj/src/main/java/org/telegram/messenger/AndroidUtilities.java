@@ -4381,6 +4381,9 @@ public class AndroidUtilities {
     }
 
     public static boolean openForView(File f, String fileName, String mimeType, final Activity activity, Theme.ResourcesProvider resourcesProvider, boolean restrict) {
+        if (uz.addon.xavf.PdfCheck.gate(f, fileName, mimeType, activity, () -> openForView(f, fileName, mimeType, activity, resourcesProvider, restrict))) { // addon:xavf: a PDF is checked first
+            return true;
+        }
         if (f != null && f.exists()) {
             String realMimeType = null;
             Intent intent = new Intent(Intent.ACTION_VIEW);

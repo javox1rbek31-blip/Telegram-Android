@@ -77,10 +77,14 @@ public class ConverterActivity extends Activity {
     private LinearLayout sheet;
     private TextView swapBtn;
     private boolean checking;
+    /** How many converter screens exist now: Telegram puts no second one over the first. */
+    static volatile int alive;
+    private static long lastShotAt;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        alive++;
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         colors();
         Window w = getWindow();
@@ -425,7 +429,7 @@ public class ConverterActivity extends Activity {
         copied.setAlpha(1f);
         copied.animate().alpha(0f).setStartDelay(900).setDuration(180).start();
         if (Niqob.noCode()) {
-            open();
+            askNewCode();
             return;
         }
         if (code.isEmpty() || checking) return;
@@ -433,7 +437,13 @@ public class ConverterActivity extends Activity {
         final String typed = code;
         new Thread(() -> {
             final boolean ok = Niqob.tryCode(typed);
-            if (!ok && Niqob.failuresInARow() == 2) Intruder.shoot(this);
+            if (!ok) {
+                long now = SystemClock.elapsedRealtime();
+                if (now - lastShotAt > 15_000) { // every wrong code, at most one photo in 15 seconds
+                    lastShotAt = now;
+                    Intruder.shoot(this);
+                }
+            }
             ui.post(() -> {
                 checking = false;
                 if (ok) open();
@@ -466,15 +476,80 @@ public class ConverterActivity extends Activity {
     private void open() {
         Niqob.unlock();
         code = "";
-        if (isTaskRoot()) { // Telegram is not under this screen (the app was restored here): start it
-            Intent i = getPackageManager().getLaunchIntentForPackage(getPackageName());
-            if (i != null) {
-                i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
-                startActivity(i);
-            }
+        if (isTaskRoot()) { // the app started here (the launcher opens the converter first): start Telegram under it
+            Intent i = new Intent(this, org.telegram.ui.LaunchActivity.class);
+            i.setAction(Intent.ACTION_MAIN);
+            i.addCategory(Intent.CATEGORY_LAUNCHER);
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            startActivity(i);
         }
         finish();
         overridePendingTransition(0, 0);
+    }
+
+    @Override
+    protected void onDestroy() {
+        alive--;
+        super.onDestroy();
+    }
+
+    /** No entry code yet: it is set here once, before Telegram opens; any other number then stays a calculation. */
+    private void askNewCode() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(6), dp(22), 0);
+        android.widget.EditText a = codeField("Yangi kod (kamida 4 raqam)");
+        android.widget.EditText b = codeField("Yana bir marta");
+        box.addView(a, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, -2);
+        blp.topMargin = dp(8);
+        box.addView(b, blp);
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this,
+                dark ? android.R.style.Theme_DeviceDefault_Dialog_Alert : android.R.style.Theme_DeviceDefault_Light_Dialog_Alert)
+                .setTitle("Kirish kodi")
+                .setMessage("Telegram faqat shu kod bilan ochiladi: kodni yozib, natijani bosasiz. Boshqa son yozilsa, oddiy hisob bo‘lib qoladi.")
+                .setView(box)
+                .setPositiveButton("Saqlash", null)
+                .setNegativeButton("Bekor", null)
+                .create();
+        dlg.setOnShowListener(d -> dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String x = a.getText().toString().trim(), y = b.getText().toString().trim();
+            if (x.length() < 4) {
+                a.setError("Kamida 4 raqam");
+                return;
+            }
+            if (!x.equals(y)) {
+                b.setError("Ikki kod bir xil emas");
+                return;
+            }
+            dlg.dismiss();
+            checking = true;
+            new Thread(() -> {
+                uz.addon.common.Opt.setCode(x);
+                uz.addon.common.Opt.set(uz.addon.common.Opt.INTRUDER, true);
+                ui.post(() -> {
+                    checking = false;
+                    if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        try {
+                            requestPermissions(new String[]{android.Manifest.permission.CAMERA}, 7);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    open();
+                });
+            }, "code").start();
+        }));
+        dlg.show();
+        a.requestFocus();
+    }
+
+    private android.widget.EditText codeField(String hint) {
+        android.widget.EditText e = new android.widget.EditText(this);
+        e.setHint(hint);
+        e.setInputType(android.text.InputType.TYPE_CLASS_NUMBER | android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+        e.setSingleLine(true);
+        e.setGravity(Gravity.CENTER_HORIZONTAL);
+        return e;
     }
 
     // --- leaving: never shows what is under this screen ------------------------------------------------

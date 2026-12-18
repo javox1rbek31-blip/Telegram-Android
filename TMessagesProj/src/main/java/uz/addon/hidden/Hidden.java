@@ -108,23 +108,35 @@ public final class Hidden {
     }
 
     /** The same list without hidden chats; the list itself when nothing is hidden. */
-    public static ArrayList<TLRPC.Dialog> filter(int account, ArrayList<TLRPC.Dialog> in) {
+    public static synchronized ArrayList<TLRPC.Dialog> filter(int account, ArrayList<TLRPC.Dialog> in) {
         if (in == null || in.isEmpty() || !active()) return in;
         HashSet<Long> set = setOf(account);
         if (set.isEmpty()) return in;
-        ArrayList<TLRPC.Dialog> out = null;
+        // The chat list asks for this many times a frame: a list that has not changed gets the
+        // same filtered copy back, so no new list is made each time (that made scrolling stutter).
+        long sig = 17;
+        boolean any = false;
         for (int i = 0, n = in.size(); i < n; i++) {
             TLRPC.Dialog d = in.get(i);
-            boolean hide = d != null && set.contains(d.id);
-            if (hide && out == null) {
-                out = new ArrayList<>(n);
-                for (int j = 0; j < i; j++) out.add(in.get(j));
-            } else if (!hide && out != null) {
-                out.add(d);
-            }
+            sig = sig * 31 + System.identityHashCode(d);
+            if (d != null && set.contains(d.id)) any = true;
         }
-        return out == null ? in : out;
+        if (!any) return in;
+        sig = sig * 31 + set.hashCode();
+        if (cacheIn == in && cacheSig == sig && cacheOut != null) return cacheOut;
+        ArrayList<TLRPC.Dialog> out = new ArrayList<>(in.size());
+        for (int i = 0, n = in.size(); i < n; i++) {
+            TLRPC.Dialog d = in.get(i);
+            if (d == null || !set.contains(d.id)) out.add(d);
+        }
+        cacheIn = in;
+        cacheSig = sig;
+        cacheOut = out;
+        return out;
     }
+
+    private static ArrayList<TLRPC.Dialog> cacheIn, cacheOut;
+    private static long cacheSig;
 
     private static void save() {
         byAccount.clear();

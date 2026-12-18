@@ -131,6 +131,12 @@ public class SozlamaActivity extends BaseFragment {
                     refreshCode();
                     codeCell.setOnClickListener(v -> askCode(false));
                     block.addView(codeCell);
+                    block.addView(timeCell(context, Opt.LOCK_AFTER, "Qachon bloklansin",
+                            new int[]{0, 10, 60, 300, 900, 1800},
+                            new String[]{"Darhol", "10 soniyadan keyin", "1 daqiqadan keyin", "5 daqiqadan keyin", "15 daqiqadan keyin", "30 daqiqadan keyin"}));
+                    block.addView(timeCell(context, Opt.AUTO_CLOSE, "Avtomatik yopish",
+                            new int[]{0, 60, 300, 600, 1800, 3600},
+                            new String[]{"O‘chiq", "1 daqiqa tegilmasa", "5 daqiqa tegilmasa", "10 daqiqa tegilmasa", "30 daqiqa tegilmasa", "1 soat tegilmasa"}));
                 }
                 continue;
             }
@@ -150,6 +156,7 @@ public class SozlamaActivity extends BaseFragment {
                 if (now && Opt.INTRUDER.equals(r.key)) askCamera();
                 Opt.set(r.key, now);
                 if (Opt.CLEANER.equals(r.key)) uz.addon.vault.Cleaner.apply(now);
+                if (Opt.SHAKE_HIDE.equals(r.key)) uz.addon.niqob.Niqob.shakeChanged(getParentActivity(), now);
                 c.setChecked(now);
                 if (OnToggle.listener != null) OnToggle.listener.changed(r.key, now);
             });
@@ -262,6 +269,30 @@ public class SozlamaActivity extends BaseFragment {
         }
         codeCell.setTextAndValue("Kirish kodi", Opt.hasCode() ? "o‘rnatilgan" : "yo‘q", true);
         if (decoyCell != null) decoyCell.setTextAndValue("Soxta kod", Opt.hasDecoy() ? "o‘rnatilgan" : "yo‘q", false);
+    }
+
+    /** A row with a time to choose: the choice is saved at once and works at once. */
+    private TextSettingsCell timeCell(Context context, String key, String title, int[] secs, String[] names) {
+        TextSettingsCell cell = new TextSettingsCell(context);
+        cell.setBackground(Theme.getSelectorDrawable(false));
+        Runnable show = () -> {
+            int now = Opt.seconds(key), at = 0;
+            for (int k = 0; k < secs.length; k++) if (secs[k] == now) at = k;
+            cell.setTextAndValue(title, names[at], true);
+        };
+        show.run();
+        cell.setOnClickListener(v -> {
+            if (getParentActivity() == null) return;
+            AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+            b.setTitle(title);
+            b.setItems(names, (d, which) -> {
+                Opt.setSeconds(key, secs[which]);
+                show.run();
+                uz.addon.niqob.Niqob.timesChanged();
+            });
+            showDialog(b.create());
+        });
+        return cell;
     }
 
     private void askCamera() {

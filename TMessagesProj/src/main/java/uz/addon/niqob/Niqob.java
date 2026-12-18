@@ -27,7 +27,10 @@ public final class Niqob {
     private Niqob() {
     }
 
-    static final long AUTO_LOCK_MS = 10_000;
+    /** How long the app may be away before it locks again: chosen in the app's settings. */
+    static long autoLockMs() {
+        return uz.addon.common.Opt.seconds(uz.addon.common.Opt.LOCK_AFTER) * 1000L;
+    }
     private static final int MAX_FREE_ATTEMPTS = 5;
     private static final long LOCKOUT_MS = 10_000;
 
@@ -59,7 +62,9 @@ public final class Niqob {
             if (content != null) content.setAlpha(locked ? 0f : 1f);
             if (!locked && uz.addon.common.Opt.on(uz.addon.common.Opt.SHAKE_HIDE)) Shake.start(a);
             else Shake.stop(a);
-            if (locked) {
+            resumed = new java.lang.ref.WeakReference<>(a);
+            touched();
+            if (locked && ConverterActivity.alive == 0) { // one converter only, never a second over it
                 Intent i = new Intent(a, ConverterActivity.class);
                 i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
                 a.startActivity(i);
@@ -69,6 +74,59 @@ public final class Niqob {
         }
     }
 
+    // --- closing by itself after a while with no touch ---------------------------------------------
+
+    private static final android.os.Handler H = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static java.lang.ref.WeakReference<Activity> resumed;
+    private static long lastTouch;
+    private static final Runnable IDLE = Niqob::idleCheck;
+
+    /** LaunchActivity.onUserInteraction: any touch or key starts the wait again. */
+    public static void touched() {
+        lastTouch = SystemClock.elapsedRealtime();
+        H.removeCallbacks(IDLE);
+        long limit = uz.addon.common.Opt.seconds(uz.addon.common.Opt.AUTO_CLOSE) * 1000L;
+        if (limit > 0 && !locked && resumed != null && resumed.get() != null) H.postDelayed(IDLE, limit);
+    }
+
+    /** LaunchActivity.onPause: away from the screen, the lock time counts instead. */
+    public static void onPause() {
+        resumed = null;
+        H.removeCallbacks(IDLE);
+    }
+
+    /** A time changed in the settings: it counts from now. */
+    public static void timesChanged() {
+        touched();
+    }
+
+    private static void idleCheck() {
+        long limit = uz.addon.common.Opt.seconds(uz.addon.common.Opt.AUTO_CLOSE) * 1000L;
+        Activity a = resumed != null ? resumed.get() : null;
+        if (limit <= 0 || locked || a == null || a.isFinishing()) return;
+        long idle = SystemClock.elapsedRealtime() - lastTouch;
+        if (idle < limit) {
+            H.postDelayed(IDLE, limit - idle);
+            return;
+        }
+        locked = true;
+        stoppedAt = 0;
+        Shake.stop(a);
+        try {
+            View content = a.findViewById(android.R.id.content);
+            if (content != null) content.setAlpha(0f);
+            a.finishAndRemoveTask();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** The switch in the app's settings: shaking works at once, with no need to reopen the app. */
+    public static void shakeChanged(Activity a, boolean on) {
+        if (a == null) return;
+        if (on && !locked) Shake.start(a);
+        else Shake.stop(a);
+    }
+
     /** LaunchActivity.onStop: the app left the screen (not a rotation). */
     public static void onStop(Activity a) {
         Shake.stop(a);
@@ -76,7 +134,7 @@ public final class Niqob {
     }
 
     private static void check() {
-        if (!locked && stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt > AUTO_LOCK_MS) {
+        if (!locked && stoppedAt > 0 && SystemClock.elapsedRealtime() - stoppedAt >= autoLockMs()) {
             locked = true;
         }
         stoppedAt = 0;

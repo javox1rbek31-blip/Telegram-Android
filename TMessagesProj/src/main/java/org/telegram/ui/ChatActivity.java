@@ -32698,6 +32698,8 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
 
+            uz.addon.vault.Vault.splitSaveOptions(items, options, icons, OPTION_SAVE_TO_GALLERY, OPTION_SAVE_TO_GALLERY2); // addon:vault: app or phone gallery
+
             if (suggestEdit) {
                 items.clear();
                 options.clear();
@@ -35050,6 +35052,11 @@ public class ChatActivity extends BaseFragment implements
 
     private void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
+            return;
+        }
+        if (option == uz.addon.vault.Vault.OPTION_PHONE || option == uz.addon.vault.Vault.OPTION_PHONE2) { // addon:vault: this one save goes to the phone's gallery
+            uz.addon.vault.Vault.phoneOnce();
+            processSelectedOption(option == uz.addon.vault.Vault.OPTION_PHONE ? OPTION_SAVE_TO_GALLERY : OPTION_SAVE_TO_GALLERY2);
             return;
         }
         boolean preserveDim = false;

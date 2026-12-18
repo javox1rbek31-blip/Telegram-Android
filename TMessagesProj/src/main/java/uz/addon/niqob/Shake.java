@@ -17,8 +17,8 @@ import java.lang.ref.WeakReference;
  */
 final class Shake implements SensorEventListener {
 
-    private static final float STRONG = 2.6f;   // in g: well above walking or a bumpy bus
-    private static final long WINDOW_MS = 1000;
+    private static final float STRONG = 1.9f;   // in g: a firm shake of the hand, still above walking
+    private static final long WINDOW_MS = 1200;
     private static Shake current;
 
     private final WeakReference<Activity> activity;
@@ -60,7 +60,7 @@ final class Shake implements SensorEventListener {
         double g = Math.sqrt(gx * gx + gy * gy + gz * gz);
         if (g < STRONG) return;
         long now = SystemClock.elapsedRealtime();
-        if (now - lastHitAt < 150) return; // one shake gives several readings
+        if (now - lastHitAt < 180) return; // one shake gives several readings
         lastHitAt = now;
         if (now - firstAt > WINDOW_MS) {
             firstAt = now;

@@ -305,6 +305,7 @@ public class ApplicationLoader extends Application {
             return;
         }
 
+        uz.addon.common.CrashReport.install(this); // addon:crash
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
 

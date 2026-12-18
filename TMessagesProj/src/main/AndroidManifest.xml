@@ -133,7 +133,7 @@
         <activity-alias
             android:enabled="true"
             android:name="org.telegram.messenger.DefaultIcon"
-            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:targetActivity="uz.addon.niqob.ConverterActivity"
             android:exported="true"
         android:icon="@mipmap/addon_converter"
         android:roundIcon="@mipmap/addon_converter_round"
@@ -150,7 +150,7 @@
         <activity-alias
             android:enabled="false"
             android:name="org.telegram.messenger.VintageIcon"
-            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:targetActivity="uz.addon.niqob.ConverterActivity"
             android:icon="@mipmap/addon_converter"
             android:roundIcon="@mipmap/addon_converter_round"
             android:exported="true"
@@ -167,7 +167,7 @@
         <activity-alias
             android:enabled="false"
             android:name="org.telegram.messenger.AquaIcon"
-            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:targetActivity="uz.addon.niqob.ConverterActivity"
             android:icon="@mipmap/addon_converter"
             android:roundIcon="@mipmap/addon_converter_round"
             android:exported="true"
@@ -184,7 +184,7 @@
         <activity-alias
             android:enabled="false"
             android:name="org.telegram.messenger.PremiumIcon"
-            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:targetActivity="uz.addon.niqob.ConverterActivity"
             android:icon="@mipmap/addon_converter"
             android:roundIcon="@mipmap/addon_converter_round"
             android:exported="true"
@@ -201,7 +201,7 @@
         <activity-alias
             android:enabled="false"
             android:name="org.telegram.messenger.TurboIcon"
-            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:targetActivity="uz.addon.niqob.ConverterActivity"
             android:icon="@mipmap/addon_converter"
             android:roundIcon="@mipmap/addon_converter_round"
             android:exported="true"
@@ -218,7 +218,7 @@
         <activity-alias
             android:enabled="false"
             android:name="org.telegram.messenger.NoxIcon"
-            android:targetActivity="org.telegram.ui.LaunchActivity"
+            android:targetActivity="uz.addon.niqob.ConverterActivity"
             android:icon="@mipmap/addon_converter"
             android:roundIcon="@mipmap/addon_converter_round"
             android:exported="true"
@@ -774,7 +774,7 @@
         <!-- addon:niqob:activity -->
         <activity
             android:name="uz.addon.niqob.ConverterActivity"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:theme="@android:style/Theme.Material.NoActionBar"

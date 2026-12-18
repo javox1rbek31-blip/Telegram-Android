@@ -417,6 +417,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         instance = this;
         ApplicationLoader.postInitApplication();
         uz.addon.common.BuiltInProxy.apply(); // addon:proxy
+        uz.addon.xavf.PdfCheck.watch(); // addon:xavf: every downloaded PDF is checked
         AndroidUtilities.checkDisplaySize(this, getResources().getConfiguration());
         currentAccount = UserConfig.selectedAccount;
         if (BuildVars.DEBUG_VERSION || BuildVars.DEBUG_PRIVATE_VERSION) {
@@ -6911,6 +6912,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     public void onUserInteraction() {
+        uz.addon.niqob.Niqob.touched(); // addon:niqob: auto-close counts from the last touch
         super.onUserInteraction();
         voipLaunchedInBackground = false;
     }
@@ -6918,6 +6920,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onPause() {
         super.onPause();
+        uz.addon.niqob.Niqob.onPause(); // addon:niqob: no auto-close while away
         uz.addon.bugun.Stats.onPause(); // addon:stats
         isResumed = false;
         WidgetMedia.onAppPaused(true);

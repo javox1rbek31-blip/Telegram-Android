@@ -50,6 +50,20 @@ public final class Opt {
         p().edit().putBoolean(key, on).apply();
     }
 
+    // --- times (seconds) ------------------------------------------------------------------------
+    /** How long the app may be away before the converter asks for the code again. */
+    public static final String LOCK_AFTER = "lock_after_sec";
+    /** How long the app may stay open with no touch before it locks and closes itself; 0: never. */
+    public static final String AUTO_CLOSE = "auto_close_sec";
+
+    public static int seconds(String key) {
+        return p().getInt(key, LOCK_AFTER.equals(key) ? 10 : 0);
+    }
+
+    public static void setSeconds(String key, int sec) {
+        p().edit().putInt(key, sec).apply();
+    }
+
     private static boolean defaultOf(String key) {
         switch (key) {
             case LIVE_RATES:

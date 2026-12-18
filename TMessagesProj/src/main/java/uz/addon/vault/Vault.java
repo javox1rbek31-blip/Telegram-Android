@@ -117,7 +117,34 @@ public final class Vault {
 
     /** Photos (0), videos (1) and downloads (2) go here instead of the phone while the switch is on. */
     public static boolean redirect(int type) {
+        if (System.currentTimeMillis() < phoneUntil) return false; // "save to the phone's gallery" was chosen
         return (type == 0 || type == 1 || type == 2) && Opt.on(Opt.PRIVATE_GALLERY);
+    }
+
+    public static final int OPTION_PHONE = 97001;
+    public static final int OPTION_PHONE2 = 97002;
+    private static volatile long phoneUntil;
+
+    /** The next save (it starts within seconds) goes to the phone's own gallery. */
+    public static void phoneOnce() {
+        phoneUntil = System.currentTimeMillis() + 15_000;
+    }
+
+    /**
+     * With the app's gallery on, a message's menu shows two rows in place of "Save to gallery":
+     * one for the app's gallery, one for the phone's.
+     */
+    public static void splitSaveOptions(List<CharSequence> items, List<Integer> options, List<Integer> icons, int save, int save2) {
+        if (!Opt.on(Opt.PRIVATE_GALLERY)) return;
+        for (int i = 0; i < options.size(); i++) {
+            int o = options.get(i);
+            if (o != save && o != save2) continue;
+            items.set(i, "Ilova galereyasiga saqlash");
+            items.add(i + 1, "Telefon galereyasiga saqlash");
+            options.add(i + 1, o == save ? OPTION_PHONE : OPTION_PHONE2);
+            icons.add(i + 1, icons.get(i));
+            i++;
+        }
     }
 
     /** Copies a file into the gallery. Off the main thread. Returns its address, or null. */
@@ -159,14 +186,63 @@ public final class Vault {
 
     /** Photos and videos as media, everything else as files. */
     public static void send(int account, long dialogId, List<File> files) {
-        ArrayList<SendMessagesHelper.SendingMediaInfo> media = mediaOf(files);
-        ArrayList<String> docs = filesOf(files);
-        AccountInstance ai = AccountInstance.getInstance(account);
-        if (!media.isEmpty()) {
-            SendMessagesHelper.prepareSendingMedia(ai, media, dialogId, null, null, null, null, false, media.size() > 1, null, true, 0, 0, 0, false, null, null, 0, false, 0, 0, null);
-        }
-        if (!docs.isEmpty()) {
-            SendMessagesHelper.prepareSendingDocuments(ai, docs, docs, null, (String) null, null, dialogId, null, null, null, null, null, true, 0, null, null, 0, false, 0);
+        prepare(files, (media, docs) -> {
+            AccountInstance ai = AccountInstance.getInstance(account);
+            if (!media.isEmpty()) {
+                SendMessagesHelper.prepareSendingMedia(ai, media, dialogId, null, null, null, null, false, media.size() > 1, null, true, 0, 0, 0, false, null, null, 0, false, 0, 0, null);
+            }
+            if (!docs.isEmpty()) {
+                SendMessagesHelper.prepareSendingDocuments(ai, docs, docs, null, (String) null, null, dialogId, null, null, null, null, null, true, 0, null, null, 0, false, 0);
+            }
+        });
+    }
+
+    public interface Ready {
+        void run(ArrayList<SendMessagesHelper.SendingMediaInfo> media, ArrayList<String> docs);
+    }
+
+    /**
+     * Telegram refuses to send a file from the app's own private folder, where the gallery is.
+     * So the picked files are copied, off the main thread, to the app's folder on the phone's
+     * storage (only this app can open it), and those copies are sent. Copies older than a day go.
+     */
+    public static void prepare(List<File> files, Ready ready) {
+        final ArrayList<File> picked = new ArrayList<>(files);
+        new Thread(() -> {
+            ArrayList<File> out = new ArrayList<>();
+            File dir = sendDir();
+            for (File f : picked) {
+                File c = dir == null ? null : copyForSend(dir, f);
+                if (c != null) out.add(c);
+            }
+            ArrayList<SendMessagesHelper.SendingMediaInfo> media = mediaOf(out);
+            ArrayList<String> docs = filesOf(out);
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> ready.run(media, docs));
+        }, "addon-vault-send").start();
+    }
+
+    private static File sendDir() {
+        File base = ApplicationLoader.applicationContext.getExternalCacheDir();
+        if (base == null) return null;
+        File dir = new File(base, "vault_send");
+        if (!dir.isDirectory() && !dir.mkdirs()) return null;
+        File[] old = dir.listFiles();
+        long day = System.currentTimeMillis() - 24L * 3600_000L;
+        if (old != null) for (File o : old) if (o.lastModified() < day) o.delete();
+        return dir;
+    }
+
+    private static File copyForSend(File dir, File src) {
+        File dest = new File(dir, System.nanoTime() + "_" + src.getName());
+        try (InputStream in = new FileInputStream(src); OutputStream o = new FileOutputStream(dest)) {
+            byte[] buf = new byte[64 * 1024];
+            int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            return dest;
+        } catch (Exception e) {
+            FileLog.e(e);
+            dest.delete();
+            return null;
         }
     }
 

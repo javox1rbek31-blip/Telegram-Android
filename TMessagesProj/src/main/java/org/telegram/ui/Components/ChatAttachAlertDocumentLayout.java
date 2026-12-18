@@ -438,13 +438,17 @@ public class ChatAttachAlertDocumentLayout extends ChatAttachAlert.AttachAlertLa
                 if (item.addonVault) { // addon:vault: pick from the app's own gallery
                     uz.addon.vault.VaultPicker.open(getContext(), picked -> {
                         if (picked == null || picked.isEmpty() || delegate == null || sendPressed) return;
-                        final ArrayList<SendMessagesHelper.SendingMediaInfo> media = uz.addon.vault.Vault.mediaOf(picked);
-                        final ArrayList<String> docs = uz.addon.vault.Vault.filesOf(picked);
                         sendPressed = true;
-                        AlertsCreator.ensurePaidMessageConfirmation(parentAlert.currentAccount, parentAlert.getDialogId(), media.size() + docs.size() + parentAlert.getAdditionalMessagesCount(), payStars -> {
-                            if (!media.isEmpty()) delegate.didSelectPhotos(media, true, 0, 0, payStars);
-                            if (!docs.isEmpty()) delegate.didSelectFiles(docs, null, null, null, true, 0, 0, 0, false, media.isEmpty() ? payStars : 0);
-                            parentAlert.dismiss(true);
+                        uz.addon.vault.Vault.prepare(picked, (media, docs) -> {
+                            if (media.isEmpty() && docs.isEmpty()) {
+                                sendPressed = false;
+                                return;
+                            }
+                            AlertsCreator.ensurePaidMessageConfirmation(parentAlert.currentAccount, parentAlert.getDialogId(), media.size() + docs.size() + parentAlert.getAdditionalMessagesCount(), payStars -> {
+                                if (!media.isEmpty()) delegate.didSelectPhotos(media, true, 0, 0, payStars);
+                                if (!docs.isEmpty()) delegate.didSelectFiles(docs, null, null, null, true, 0, 0, 0, false, media.isEmpty() ? payStars : 0);
+                                parentAlert.dismiss(true);
+                            });
                         });
                     });
                     return;

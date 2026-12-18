@@ -905,6 +905,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private ActionBarMenuSlider.SpeedSlider speedItem;
     private ActionBarMenuSubItem loopItem;
     private ActionBarMenuSubItem galleryButton;
+    private ActionBarMenuSubItem phoneGalleryButton; // addon:vault
+    private final static int gallery_menu_save_phone = 97003; // addon:vault
+
+    private void setGalleryButtonVisibility(int v) { // addon:vault: the phone row follows the save row
+        if (galleryButton == null) return;
+        galleryButton.setVisibility(v);
+        boolean split = uz.addon.common.Opt.on(uz.addon.common.Opt.PRIVATE_GALLERY);
+        if (split) galleryButton.setText("Ilova galereyasiga saqlash");
+        else galleryButton.setText(getString(R.string.SaveToGallery));
+        if (phoneGalleryButton != null) phoneGalleryButton.setVisibility(split ? v : View.GONE);
+    }
     private ActionBarPopupWindow.GapView galleryGap;
     private ActionBarMenuSubItem pipItem;
     private ChooseQualityLayout.QualityIcon videoItemIcon;
@@ -5987,6 +5998,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 menuItem.toggleSubMenu();
             }
         });
+        // addon:vault: with the app's gallery on, a second row saves to the phone's own gallery
+        phoneGalleryButton = menuItem.addSubItem(gallery_menu_save_phone, R.drawable.msg_download, "Telefon galereyasiga saqlash");
+        phoneGalleryButton.setColors(0xfffafafa, 0xfffafafa);
+        phoneGalleryButton.setOnClickListener(v -> {
+            if (actionBar != null && actionBar.getActionBarMenuOnItemClick() != null) {
+                uz.addon.vault.Vault.phoneOnce();
+                actionBar.getActionBarMenuOnItemClick().onItemClick(gallery_menu_save);
+                menuItem.toggleSubMenu();
+            }
+        });
+        setGalleryButtonVisibility(galleryButton.getVisibility());
         galleryGap = menuItem.addColoredGap();
         galleryGap.setColor(0xff181818);
         menuItem.addSubItem(gallery_menu_openin, R.drawable.msg_openin, getString(R.string.OpenInExternalApp)).setColors(0xfffafafa, 0xfffafafa);
@@ -14797,7 +14819,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
 
             if (currentAnimation != null) {
-                galleryButton.setVisibility(View.GONE);
+                setGalleryButtonVisibility(View.GONE);
                 galleryGap.setVisibility(View.GONE);
                 menuItem.hideSubItem(gallery_menu_share);
                 setItemVisible(editItem, false, animated);
@@ -14911,13 +14933,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (isEmbedVideo || newMessageObject.messageOwner.ttl != 0 && newMessageObject.messageOwner.ttl < 60 * 60 || noforwards) {
                 allowShare = false;
-                galleryButton.setVisibility(View.GONE);
+                setGalleryButtonVisibility(View.GONE);
                 galleryGap.setVisibility(View.GONE);
                 menuItem.hideSubItem(gallery_menu_share);
                 setItemVisible(editItem, false, animated);
             } else {
                 allowShare = true;
-                galleryButton.setVisibility(View.VISIBLE);
+                setGalleryButtonVisibility(View.VISIBLE);
                 galleryGap.setVisibility(View.VISIBLE);
                 menuItem.showSubItem(gallery_menu_share);
             }
@@ -14925,7 +14947,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         } else if (!secureDocuments.isEmpty()) {
             allowShare = false;
             menuItem.showSubItem(gallery_menu_delete);
-            galleryButton.setVisibility(View.GONE);
+            setGalleryButtonVisibility(View.GONE);
             galleryGap.setVisibility(View.GONE);
             menuItem.hideSubItem(gallery_menu_translate);
             menuItem.hideSubItem(gallery_menu_hide_translation);
@@ -14992,10 +15014,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             final boolean noforwards = avatarsDialogId != 0 && MessagesController.getInstance(currentAccount).isPeerNoForwards(avatarsDialogId);
             if (noforwards) {
-                galleryButton.setVisibility(View.GONE);
+                setGalleryButtonVisibility(View.GONE);
                 galleryGap.setVisibility(View.GONE);
             } else {
-                galleryButton.setVisibility(View.VISIBLE);
+                setGalleryButtonVisibility(View.VISIBLE);
                 galleryGap.setVisibility(View.VISIBLE);
             }
             allowShare = !noforwards;
@@ -15313,7 +15335,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 countView.set(switchingToIndex + 1, size);
             }
             if (currentAnimation != null || (!pageBlocksAdapter.isVideo(index) && pageBlocksAdapter.isHardwarePlayer(index))) {
-                galleryButton.setVisibility(View.GONE);
+                setGalleryButtonVisibility(View.GONE);
                 galleryGap.setVisibility(View.GONE);
                 if (allowShare) {
                     menuItem.showSubItem(gallery_menu_savegif);
@@ -15330,7 +15352,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         title = getString(R.string.AttachPhoto);
                     }
                 }
-                galleryButton.setVisibility(allowShare ? View.VISIBLE : View.GONE);
+                setGalleryButtonVisibility(allowShare ? View.VISIBLE : View.GONE);
                 galleryGap.setVisibility(allowShare ? View.VISIBLE : View.GONE);
                 menuItem.hideSubItem(gallery_menu_savegif);
                 menuItem.checkHideMenuItem();
@@ -15831,15 +15853,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (sharedMediaType == MediaDataController.MEDIA_FILE) {
                 if (canZoom = newMessageObject.canPreviewDocument()) {
                     if (allowShare) {
-                        galleryButton.setVisibility(View.VISIBLE);
+                        setGalleryButtonVisibility(View.VISIBLE);
                         galleryGap.setVisibility(View.VISIBLE);
                     } else {
-                        galleryButton.setVisibility(View.GONE);
+                        setGalleryButtonVisibility(View.GONE);
                         galleryGap.setVisibility(View.GONE);
                     }
                     setDoubleTapEnabled(true);
                 } else {
-                    galleryButton.setVisibility(View.GONE);
+                    setGalleryButtonVisibility(View.GONE);
                     galleryGap.setVisibility(View.GONE);
                     setDoubleTapEnabled(false);
                 }

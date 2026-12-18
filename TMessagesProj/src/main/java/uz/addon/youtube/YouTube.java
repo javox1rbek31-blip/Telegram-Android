@@ -53,45 +53,25 @@ public class YouTube extends BaseFragment {
         root = new FrameLayout(context);
         root.setBackgroundColor(Color.BLACK);
 
-        web = new WebView(context);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
-        s.setLoadWithOverviewMode(true);
-        s.setUseWideViewPort(true);
-        s.setSupportMultipleWindows(false);
-        CookieManager.getInstance().setAcceptCookie(true);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
-        web.setBackgroundColor(Color.BLACK);
-        web.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                return outside(request.getUrl());
-            }
-
-            @Override
-            public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                if (refresh != null) refresh.setRefreshing(false);
-            }
-        });
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onShowCustomView(View view, CustomViewCallback callback) {
-                showFull(view, callback);
-            }
-
-            @Override
-            public void onHideCustomView() {
-                hideFull();
-            }
-        });
+        try {
+            web = makeWeb(context);
+        } catch (Throwable e) { // the phone's WebView is missing or updating: say so instead of closing the app
+            TextView t = new TextView(context);
+            t.setText("YouTube hozir ochilmadi. Bir ozdan keyin qayta urinib ko‘ring.");
+            t.setTextColor(Color.WHITE);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(dp(24), 0, dp(24), 0);
+            root.addView(t, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+            addExit(context);
+            fragmentView = root;
+            return root;
+        }
 
         refresh = new SwipeRefreshLayout(context);
         refresh.addView(web, new ViewGroup.LayoutParams(-1, -1));
-        refresh.setOnChildScrollUpCallback((parent, child) -> web.getScrollY() > 0);
+        refresh.setOnChildScrollUpCallback((parent, child) -> web != null && web.getScrollY() > 0);
         refresh.setOnRefreshListener(() -> {
-            web.loadUrl(HOME);
+            if (web != null) web.loadUrl(HOME);
             AndroidUtilities.runOnUIThread(() -> {
                 if (refresh != null) refresh.setRefreshing(false);
             }, 1500);
@@ -99,7 +79,14 @@ public class YouTube extends BaseFragment {
         FrameLayout.LayoutParams lp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT);
         lp.topMargin = AndroidUtilities.statusBarHeight;
         root.addView(refresh, lp);
+        addExit(context);
 
+        web.loadUrl(HOME);
+        fragmentView = root;
+        return root;
+    }
+
+    private void addExit(Context context) {
         exit = new TextView(context);
         exit.setText("✕");
         exit.setTextColor(Color.WHITE);
@@ -113,10 +100,72 @@ public class YouTube extends BaseFragment {
         exit.setOnClickListener(v -> finishFragment());
         FrameLayout.LayoutParams ep = LayoutHelper.createFrame(30, 30, Gravity.BOTTOM | Gravity.LEFT, 12, 0, 0, 70);
         root.addView(exit, ep);
+    }
 
-        web.loadUrl(HOME);
-        fragmentView = root;
-        return root;
+    /** The page's own process died (memory, a WebView update): a fresh WebView takes its place, the app stays open. */
+    private void renewWeb(WebView dead) {
+        try {
+            if (customView != null) hideFull();
+            if (refresh != null) refresh.removeView(dead);
+            dead.destroy();
+        } catch (Throwable ignored) {
+        }
+        if (web == dead) web = null;
+        Activity a = getParentActivity();
+        if (a == null || refresh == null || isFinishing()) return;
+        try {
+            web = makeWeb(a);
+            refresh.addView(web, new ViewGroup.LayoutParams(-1, -1));
+            web.loadUrl(HOME);
+        } catch (Throwable e) {
+            finishFragment();
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private WebView makeWeb(Context context) {
+        WebView web = new WebView(context);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setSupportMultipleWindows(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        if (android.os.Build.VERSION.SDK_INT >= 23) s.setOffscreenPreRaster(true); // smoother scrolling of the feed
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        web.setBackgroundColor(Color.BLACK);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                return outside(request.getUrl());
+            }
+
+            @Override
+            public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (refresh != null) refresh.setRefreshing(false);
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                AndroidUtilities.runOnUIThread(() -> renewWeb(view));
+                return true; // never take the whole app down with the page
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                showFull(view, callback);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                hideFull();
+            }
+        });
+        return web;
     }
 
     /** Pages outside YouTube and Google sign-in open in the phone's browser. */
