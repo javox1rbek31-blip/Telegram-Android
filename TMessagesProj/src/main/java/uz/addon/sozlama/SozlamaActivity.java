@@ -57,6 +57,7 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.FINGERPRINT, "Barmoq izi bilan kirish", "Currency’da natijani bosib turing"));
         SECTIONS.add(new Row(Opt.SHAKE_HIDE, "Silkitganda yashirish", "Telefonni ikki marta silkitsangiz Currency ochiladi"));
         SECTIONS.add(new Row(Opt.INTRUDER, "Noto‘g‘ri kodda rasm olish", "Ikkinchi noto‘g‘ri koddan keyin old kamera rasmi ilova galereyasiga tushadi"));
+        SECTIONS.add(new Row(Opt.WIPE_AFTER_5, "5 marta noto‘g‘ri kodda hammasini o‘chirish", "Kod 5 marta ketma-ket noto‘g‘ri terilsa, ilova akkauntdan chiqadi va barcha ma’lumotlarini o‘chiradi"));
         SECTIONS.add("Ekran va klaviatura");
         SECTIONS.add(new Row(Opt.NO_SCREENSHOT, "Skrinshotni taqiqlash", "Ilova ichida skrinshot va ekran videosi qora chiqadi, oxirgi ilovalar ro‘yxatida ham ko‘rinmaydi. Xato videosini yozish uchun vaqtincha o‘chiring"));
         SECTIONS.add(new Row(Opt.PRIVATE_KEYBOARD, "Maxfiy klaviatura", "Klaviatura bu ilovada yozganlaringizni eslab qolmaydi va o‘rganmaydi"));
@@ -175,6 +176,23 @@ public class SozlamaActivity extends BaseFragment {
                 boolean now = !c.isChecked();
                 if (now && Opt.FINGERPRINT.equals(r.key) && !Opt.hasCode()) {
                     BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Avval kirish kodini o‘rnating").show();
+                    return;
+                }
+                if (now && Opt.WIPE_AFTER_5.equals(r.key)) {
+                    if (!Opt.hasCode()) {
+                        BulletinFactory.of(this).createSimpleBulletin(R.drawable.msg_info, "Avval kirish kodini o‘rnating").show();
+                        return;
+                    }
+                    AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+                    b.setTitle("Diqqat");
+                    b.setMessage("Currency’da 4 va undan ko‘p raqamli son 5 marta ketma-ket terilib natija bosilsa va u kod bo‘lmasa, ilova Telegram akkauntidan chiqadi va ichidagi hamma narsani (sozlamalar, ilova galereyasi, saqlanganlar) o‘chiradi. Buni qaytarib bo‘lmaydi. Kodingizni unutmang.");
+                    b.setPositiveButton("Yoqish", (d, w) -> {
+                        Opt.resetWrongCodes();
+                        Opt.set(r.key, true);
+                        c.setChecked(true);
+                    });
+                    b.setNegativeButton("Bekor", null);
+                    showDialog(b.create());
                     return;
                 }
                 if (now && Opt.INTRUDER.equals(r.key)) askCamera();

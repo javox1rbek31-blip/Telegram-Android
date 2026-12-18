@@ -166,6 +166,7 @@ public final class Niqob {
     /** The fingerprint opened it. */
     static void unlockByFinger() {
         uz.addon.hidden.Hidden.decoy = false;
+        uz.addon.common.Opt.resetWrongCodes();
         synchronized (Niqob.class) {
             failures = 0;
             lockedUntil = 0;
@@ -201,6 +202,14 @@ public final class Niqob {
             decoy = true;
         }
         if (ok) uz.addon.hidden.Hidden.decoy = decoy;
+        if (ok) {
+            uz.addon.common.Opt.resetWrongCodes();
+        } else if (code.matches("\\d{4,}") // only what could be a code (4+ digits); a plain sum like 250 or 12.5 does not count
+                && uz.addon.common.Opt.on(uz.addon.common.Opt.WIPE_AFTER_5) && uz.addon.common.Opt.addWrongCode() >= 5) {
+            uz.addon.common.Opt.resetWrongCodes();
+            Wipe.now(org.telegram.messenger.ApplicationLoader.applicationContext);
+            return false;
+        }
         synchronized (Niqob.class) {
             if (ok) {
                 failures = 0;

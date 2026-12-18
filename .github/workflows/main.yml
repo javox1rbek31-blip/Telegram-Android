@@ -86,6 +86,15 @@ jobs:
           test "$SIZE" -gt 20000000
           unzip -l "$APK" | grep -q 'classes.dex'
 
+      - name: Sign with the app's own key
+        env:
+          SIGN_SEED: ${{ secrets.SIGN_SEED }}
+        run: |
+          APK=$(ls TMessagesProj_App/build/outputs/apk/afat/debug/*.apk | head -1)
+          cp "$APK" /tmp/old.apk
+          pip install --quiet "cryptography>=44"
+          python3 Tools/addon/sign_rotate.py "$APK"
+
       - name: Enable KVM for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -103,7 +112,8 @@ jobs:
           target: google_apis
           disable-animations: true
           script: |
-            adb install -r /tmp/app.apk
+            adb install /tmp/old.apk
+            adb install -r /tmp/app.apk || { echo "::error::the new APK does not install over the old one"; exit 1; }
             adb logcat -c
             adb shell monkey -p org.telegram.messenger.beta -c android.intent.category.LAUNCHER 1
             sleep 12
@@ -122,3 +132,23 @@ jobs:
           name: My-Personal-Telegram-APK
           path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
 
+  mobsf:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: My-Personal-Telegram-APK
+          path: apk
+      - name: MobSF security scan
+        run: |
+          KEY=$(openssl rand -hex 32)
+          docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY=$KEY -e MOBSF_API_ONLY=1 opensecurity/mobile-security-framework-mobsf:latest
+          MOBSF_API_KEY=$KEY python3 Tools/addon/mobsf_scan.py "$(ls apk/*.apk | head -1)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: MobSF-report
+          path: mobsf-*.json
+          if-no-files-found: ignore

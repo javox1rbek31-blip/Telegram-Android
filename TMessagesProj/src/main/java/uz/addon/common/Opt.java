@@ -1,6 +1,9 @@
 package uz.addon.common;
 
 import android.content.Context;
+import android.os.Build;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.content.SharedPreferences;
 
 import org.telegram.messenger.ApplicationLoader;
@@ -40,6 +43,7 @@ public final class Opt {
     public static final String PRIVATE_GALLERY = "private_gallery"; // downloads go to the app's own gallery
     public static final String THIEF_TRAP = "thief_trap";         // 72: secret word rings the phone and sends its location
     public static final String TG_TRANSLATE = "tg_translate";     // translate with Telegram's own translator, not AI
+    public static final String WIPE_AFTER_5 = "wipe_after_5";     // 5 wrong codes in a row: log out and erase the app's data
 
     private static SharedPreferences p() {
         return ApplicationLoader.applicationContext.getSharedPreferences("addon_opts", Context.MODE_PRIVATE);
@@ -134,18 +138,65 @@ public final class Opt {
     private static void put(String slot, String code) {
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
-        p().edit().putString(slot + "_salt", hex(salt)).putString(slot + "_hash", hex(hash(salt, code, CODE_ROUNDS))).apply();
+        byte[] h = hash(salt, code, CODE_ROUNDS);
+        byte[] k = keyed(h);
+        SharedPreferences.Editor e = p().edit().putString(slot + "_salt", hex(salt));
+        if (k != null) e.putString(slot + "_hash", hex(k)).putInt(slot + "_v", 2);
+        else e.putString(slot + "_hash", hex(h)).remove(slot + "_v");
+        e.commit();
     }
 
     private static void drop(String slot) {
-        p().edit().remove(slot + "_salt").remove(slot + "_hash").apply();
+        p().edit().remove(slot + "_salt").remove(slot + "_hash").remove(slot + "_v").commit();
     }
 
     private static boolean matches(String slot, String code) {
-        String h = p().getString(slot + "_hash", "");
-        if (h.isEmpty()) return false;
+        String stored = p().getString(slot + "_hash", "");
+        if (stored.isEmpty()) return false;
         byte[] salt = unhex(p().getString(slot + "_salt", ""));
-        return MessageDigest.isEqual(hash(salt, code, CODE_ROUNDS), unhex(h));
+        byte[] h = hash(salt, code, CODE_ROUNDS);
+        if (p().getInt(slot + "_v", 1) == 2) {
+            byte[] k = keyed(h);
+            return k != null && MessageDigest.isEqual(k, unhex(stored));
+        }
+        boolean ok = MessageDigest.isEqual(h, unhex(stored));
+        if (ok && keyed(h) != null) put(slot, code); // an older code moves to the phone's key store
+        return ok;
+    }
+
+    // --- the phone's key store ----------------------------------------------------------------------
+    // The code's hash is also signed with a key that never leaves the phone's security chip, so a copy
+    // of the app's files is no help in guessing the code on another computer.
+    private static final String KEY_ALIAS = "addon_code_key";
+
+    private static byte[] keyed(byte[] h) {
+        if (Build.VERSION.SDK_INT < 23) return null;
+        try {
+            java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+            ks.load(null);
+            java.security.Key key = ks.getKey(KEY_ALIAS, null);
+            if (key == null) {
+                javax.crypto.KeyGenerator g = javax.crypto.KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore");
+                g.init(new KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_SIGN).build());
+                key = g.generateKey();
+            }
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(key);
+            return mac.doFinal(h);
+        } catch (Throwable e) {
+            return null;
+        }
+    }
+
+    // --- wrong codes in a row, kept across restarts (for the "erase after 5" switch) -----------------
+    public static int addWrongCode() {
+        int n = p().getInt("wrong_codes", 0) + 1;
+        p().edit().putInt("wrong_codes", n).commit();
+        return n;
+    }
+
+    public static void resetWrongCodes() {
+        if (p().getInt("wrong_codes", 0) != 0) p().edit().remove("wrong_codes").commit();
     }
 
     private static byte[] hash(byte[] salt, String code, int rounds) {
