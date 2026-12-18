@@ -15,3 +15,16 @@ jobs:
         env:
           APP_TOKEN: ${{ secrets.APP_TOKEN }}
         run: python3 Tools/addon/tunnel_check.py
+      - name: Show the certificate chains (for pinning)
+        run: |
+          pin() { openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64; }
+          for h in ai-server-production-6c63d86b.up.railway.app miniapp-server-1-production.up.railway.app miniapp-server-2-production.up.railway.app; do
+            echo "== $h"
+            openssl s_client -connect $h:443 -servername $h -showcerts </dev/null 2>/dev/null > /tmp/chain.txt
+            awk '/BEGIN CERT/{n++} {print > ("/tmp/c" n ".pem")}' /tmp/chain.txt
+            for f in /tmp/c[1-9].pem; do [ -f "$f" ] || continue; echo "  $(openssl x509 -in $f -noout -subject -issuer -enddate | tr '\n' ' ')"; echo "  pin $(pin < $f)"; done
+            rm -f /tmp/c*.pem
+          done
+          for r in ISRG_Root_X1 ISRG_Root_X2 GTS_Root_R1 GTS_Root_R2 GTS_Root_R3 GTS_Root_R4 GlobalSign_Root_CA_-_R4 GlobalSign_ECC_Root_CA_-_R4; do
+            f=/etc/ssl/certs/$r.pem; [ -f "$f" ] && echo "root $r pin $(pin < $f)"
+          done
