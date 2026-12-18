@@ -102,8 +102,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           cp $(ls TMessagesProj_App/build/outputs/apk/afat/debug/*.apk | head -1) /tmp/app.apk
 
-      # Installs the APK on an Android 14 emulator, opens it from the home screen icon and
-      # straight into Telegram, and stops the build (no APK uploaded) if the app crashes.
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: My-Personal-Telegram-APK
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+
       - name: Smoke test on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -111,26 +115,8 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: |
-            adb install /tmp/old.apk
-            adb install -r /tmp/app.apk || { echo "::error::the new APK does not install over the old one"; exit 1; }
-            adb logcat -c
-            adb shell monkey -p org.telegram.messenger.beta -c android.intent.category.LAUNCHER 1
-            sleep 12
-            adb shell am start -W -n org.telegram.messenger.beta/org.telegram.ui.LaunchActivity || true
-            sleep 15
-            adb shell input swipe 500 1500 500 500 300; sleep 2; adb shell input swipe 500 500 500 1500 300; sleep 3
-            adb logcat -d > /tmp/logcat.txt
-            grep -A12 "FATAL EXCEPTION" /tmp/logcat.txt | sed 's/^/::error::/' | head -40 || true
-            grep -A6 "ANR in org.telegram" /tmp/logcat.txt | sed 's/^/::error::/' | head -20 || true
-            adb shell pidof org.telegram.messenger.beta && echo "::notice::app is running after launch" || echo "::warning::app process not found after launch"
-            ! grep -A2 "FATAL EXCEPTION" /tmp/logcat.txt | grep -q "Process: org.telegram.messenger.beta" && ! grep -q "ANR in org.telegram.messenger.beta" /tmp/logcat.txt
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: My-Personal-Telegram-APK
-          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
+          # installs over the old build and opens the app 5 times; fails on any crash or freeze
+          script: bash Tools/addon/smoke.sh
 
   mobsf:
     needs: build
