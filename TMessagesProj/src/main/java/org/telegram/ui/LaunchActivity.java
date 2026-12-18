@@ -401,6 +401,12 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     // private RefreshRateController refreshRateController;
 
     @Override
+    public void onWindowAttributesChanged(android.view.WindowManager.LayoutParams params) {
+        super.onWindowAttributesChanged(params);
+        uz.addon.ekran.Secure.keep(getWindow(), params); // addon:secure: Telegram takes the flag off in places
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         isActive = true;
         activeInstanceCount++;
@@ -417,6 +423,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         instance = this;
         ApplicationLoader.postInitApplication();
         uz.addon.common.BuiltInProxy.apply(); // addon:proxy
+        AndroidUtilities.runOnUIThread(uz.addon.miniapp.MiniAppNet::ensure, 1500); // addon:miniapp: after the first screen is drawn
+        uz.addon.ekran.Secure.apply(getWindow()); // addon:secure: no screenshots, no preview in recents
+        uz.addon.ekran.ClipClear.install(this); // addon:clip: copied text is cleared after a minute
         uz.addon.xavf.PdfCheck.watch(); // addon:xavf: every downloaded PDF is checked
         AndroidUtilities.checkDisplaySize(this, getResources().getConfiguration());
         currentAccount = UserConfig.selectedAccount;

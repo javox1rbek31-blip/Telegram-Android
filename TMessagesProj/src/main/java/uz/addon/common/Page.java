@@ -121,6 +121,9 @@ public abstract class Page extends BaseFragment {
 
     public static EditText input(Context c, CharSequence hint, boolean multiLine) {
         EditText e = new EditText(c);
+        if (android.os.Build.VERSION.SDK_INT >= 26 && Opt.on(Opt.PRIVATE_KEYBOARD)) {
+            e.setImeOptions(e.getImeOptions() | android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        }
         e.setHint(hint);
         e.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         e.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));

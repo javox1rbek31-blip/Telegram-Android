@@ -57,6 +57,10 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.FINGERPRINT, "Barmoq izi bilan kirish", "Currency’da natijani bosib turing"));
         SECTIONS.add(new Row(Opt.SHAKE_HIDE, "Silkitganda yashirish", "Telefonni ikki marta silkitsangiz Currency ochiladi"));
         SECTIONS.add(new Row(Opt.INTRUDER, "Noto‘g‘ri kodda rasm olish", "Ikkinchi noto‘g‘ri koddan keyin old kamera rasmi ilova galereyasiga tushadi"));
+        SECTIONS.add("Ekran va klaviatura");
+        SECTIONS.add(new Row(Opt.NO_SCREENSHOT, "Skrinshotni taqiqlash", "Ilova ichida skrinshot va ekran videosi qora chiqadi, oxirgi ilovalar ro‘yxatida ham ko‘rinmaydi. Xato videosini yozish uchun vaqtincha o‘chiring"));
+        SECTIONS.add(new Row(Opt.PRIVATE_KEYBOARD, "Maxfiy klaviatura", "Klaviatura bu ilovada yozganlaringizni eslab qolmaydi va o‘rganmaydi"));
+        SECTIONS.add(new Row(Opt.CLIP_CLEAR, "Nusxani 1 daqiqada o‘chirish", "Ilovada nusxa olingan matn 1 daqiqadan keyin telefon xotirasidan o‘chadi"));
         SECTIONS.add("Yashirin chatlar");
         SECTIONS.add(new Row(Opt.HIDDEN_CHATS, "Yashirin chatlar", "Chatni bosib turing, yuqoridagi menyudan «Yashirish»ni tanlang. Yashirin chatlardan bildirishnoma kelmaydi"));
         SECTIONS.add("Galereya va xotira");
@@ -75,6 +79,8 @@ public class SozlamaActivity extends BaseFragment {
         SECTIONS.add(new Row(Opt.TONE_CHECK, "Ohangni tekshirish", "Yuborishdan oldin AI xabarni o‘qiydi. Qo‘pol eshitilsa ogohlantirib, yumshoqroq variantini taklif qiladi. Yoqilsa xabar matni AI xizmatiga yuboriladi"));
         SECTIONS.add("Tarjima");
         SECTIONS.add(new Row(Opt.TG_TRANSLATE, "Telegram’ning o‘z tarjimasi", "Yoqilsa Telegram tarjima qiladi, o‘chiq bo‘lsa AI tarjima qiladi"));
+        SECTIONS.add("Mini App’lar");
+        SECTIONS.add("Ilova holati");
     }
 
     private LinearLayout list;
@@ -138,6 +144,24 @@ public class SozlamaActivity extends BaseFragment {
                             new int[]{0, 60, 300, 600, 1800, 3600},
                             new String[]{"O‘chiq", "1 daqiqa tegilmasa", "5 daqiqa tegilmasa", "10 daqiqa tegilmasa", "30 daqiqa tegilmasa", "1 soat tegilmasa"}));
                 }
+                if ("Mini App’lar".equals(o)) {
+                    if (uz.addon.miniapp.MiniAppNet.supported()) {
+                        block.addView(timeCell(context, Opt.MINIAPP_SERVER, "Mini App serveri",
+                                new int[]{0, 1, 2},
+                                new String[]{"O‘chiq", "1-server (Yevropa)", "2-server (AQSh)"}));
+                    }
+                    TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
+                    info.setText(uz.addon.miniapp.MiniAppNet.supported()
+                            ? "Mini App va ilova ichida ochilgan saytlar telefoningiz IP manzilini emas, tanlangan server manzilini ko‘radi. Ulardagi soat ham server vaqtida ko‘rinadi. Telegram chatlari bunga kirmaydi. O‘chiq bo‘lsa, saytlar to‘g‘ridan ochiladi."
+                            : "Bu telefondagi Android System WebView eski. Play Market’dan yangilasangiz, bu sozlama paydo bo‘ladi.");
+                    block.addView(info);
+                }
+                if ("Ilova holati".equals(o)) {
+                    String last = uz.addon.common.CrashReport.lastExitText(context);
+                    TextInfoPrivacyCell info = new TextInfoPrivacyCell(context);
+                    info.setText("Oxirgi yopilish sababi: " + (last != null ? last : "hali ma’lumot yo‘q"));
+                    block.addView(info);
+                }
                 continue;
             }
             if (block == null) continue;
@@ -157,6 +181,7 @@ public class SozlamaActivity extends BaseFragment {
                 Opt.set(r.key, now);
                 if (Opt.CLEANER.equals(r.key)) uz.addon.vault.Cleaner.apply(now);
                 if (Opt.SHAKE_HIDE.equals(r.key)) uz.addon.niqob.Niqob.shakeChanged(getParentActivity(), now);
+                if (Opt.NO_SCREENSHOT.equals(r.key)) uz.addon.ekran.Secure.changed(getParentActivity(), now);
                 c.setChecked(now);
                 if (OnToggle.listener != null) OnToggle.listener.changed(r.key, now);
             });
@@ -288,7 +313,8 @@ public class SozlamaActivity extends BaseFragment {
             b.setItems(names, (d, which) -> {
                 Opt.setSeconds(key, secs[which]);
                 show.run();
-                uz.addon.niqob.Niqob.timesChanged();
+                if (Opt.MINIAPP_SERVER.equals(key)) uz.addon.miniapp.MiniAppNet.apply();
+                else uz.addon.niqob.Niqob.timesChanged();
             });
             showDialog(b.create());
         });

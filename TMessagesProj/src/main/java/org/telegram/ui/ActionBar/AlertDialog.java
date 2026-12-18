@@ -1579,8 +1579,15 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        uz.addon.ekran.Secure.apply(getWindow()); // addon:secure
         inflateContent(true);
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
+    }
+
+    @Override
+    public void onWindowAttributesChanged(android.view.WindowManager.LayoutParams params) {
+        super.onWindowAttributesChanged(params);
+        uz.addon.ekran.Secure.keep(getWindow(), params); // addon:secure
     }
 
     @Override

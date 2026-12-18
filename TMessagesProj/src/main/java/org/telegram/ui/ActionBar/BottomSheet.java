@@ -1516,6 +1516,13 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         onCreateInternal();
+        uz.addon.ekran.Secure.apply(getWindow()); // addon:secure
+    }
+
+    @Override
+    public void onWindowAttributesChanged(android.view.WindowManager.LayoutParams params) {
+        super.onWindowAttributesChanged(params);
+        uz.addon.ekran.Secure.keep(getWindow(), params); // addon:secure
     }
 
     private void onCreateInternal() {

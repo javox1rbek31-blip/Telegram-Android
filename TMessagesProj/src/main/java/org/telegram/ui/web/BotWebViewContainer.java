@@ -3994,6 +3994,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         public MyWebView(Context context, boolean bot, long botId) {
             super(context);
             this.bot = bot;
+            uz.addon.miniapp.MiniAppNet.guard(this); // addon:miniapp: server route and no WebRTC address leak
             d("created new webview " + this);
 
             setOnLongClickListener(new View.OnLongClickListener() {

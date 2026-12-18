@@ -9147,6 +9147,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             public TouchyWebView(Context context) {
                 super(context);
                 setFocusable(false);
+                uz.addon.miniapp.MiniAppNet.guard(this); // addon:miniapp
             }
 
             @Override

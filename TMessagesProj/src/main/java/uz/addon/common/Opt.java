@@ -23,6 +23,9 @@ public final class Opt {
     // --- the switches -------------------------------------------------------------------------
     public static final String FINGERPRINT = "fingerprint";       // 34: open with a fingerprint
     public static final String HIDDEN_CHATS = "hidden_chats";     // 35
+    public static final String NO_SCREENSHOT = "no_screenshot";      // screenshots and screen video show black
+    public static final String PRIVATE_KEYBOARD = "private_keyboard"; // the keyboard does not learn what is typed
+    public static final String CLIP_CLEAR = "clip_clear";            // copied text is cleared after a minute
     public static final String SHAKE_HIDE = "shake_hide";         // 36: shake to go back to Currency
     public static final String GHOST_PRIVATE = "ghost_private";   // 37: no "read" / online in one-to-one chats
     public static final String GHOST_GROUPS = "ghost_groups";     // 37: the same in groups and channels
@@ -56,8 +59,11 @@ public final class Opt {
     /** How long the app may stay open with no touch before it locks and closes itself; 0: never. */
     public static final String AUTO_CLOSE = "auto_close_sec";
 
+    /** Which server Mini Apps and in-app pages go through: 0 off, 1 Europe, 2 US. */
+    public static final String MINIAPP_SERVER = "miniapp_server";
+
     public static int seconds(String key) {
-        return p().getInt(key, LOCK_AFTER.equals(key) ? 10 : 0);
+        return p().getInt(key, LOCK_AFTER.equals(key) ? 60 : MINIAPP_SERVER.equals(key) ? 1 : 0);
     }
 
     public static void setSeconds(String key, int sec) {
@@ -66,6 +72,9 @@ public final class Opt {
 
     private static boolean defaultOf(String key) {
         switch (key) {
+            case NO_SCREENSHOT:
+            case PRIVATE_KEYBOARD:
+            case CLIP_CLEAR:
             case LIVE_RATES:
             case CLEANER:
             case PRIVATE_GALLERY:

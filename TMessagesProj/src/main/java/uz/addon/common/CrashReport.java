@@ -28,7 +28,7 @@ public final class CrashReport {
     }
 
     private static final int MAX = 48_000;
-    private static final long FREEZE_MS = 5_000;
+    private static final long FREEZE_MS = 3_000;
     private static File dir;
     private static String version = "?";
 
@@ -49,8 +49,92 @@ public final class CrashReport {
                 if (prev != null) prev.uncaughtException(t, e);
             });
             watchFreezes();
+            lastExits(context);
             sendSaved();
         } catch (Throwable ignore) {
+        }
+    }
+
+    /**
+     * Android 11+: why the app's earlier runs ended (a native crash, a freeze, the system closing it),
+     * which the Java handler above cannot see. Only the reason, the signal or exit code, and for a
+     * freeze the main thread's code lines; no exception message, as it can carry chat text.
+     */
+    private static void lastExits(Context context) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return;
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+            if (am == null) return;
+            android.content.SharedPreferences p = context.getSharedPreferences("addon_crash", Context.MODE_PRIVATE);
+            long seen = p.getLong("exit_seen", 0);
+            long newest = seen;
+            java.util.List<android.app.ApplicationExitInfo> list = am.getHistoricalProcessExitReasons(null, 0, 5);
+            String shown = null;
+            for (android.app.ApplicationExitInfo x : list) {
+                if (!context.getPackageName().equals(x.getProcessName())) continue;
+                if (shown == null) shown = label(x); // the list is newest first
+                if (x.getTimestamp() <= seen) continue;
+                newest = Math.max(newest, x.getTimestamp());
+                int r = x.getReason();
+                boolean onScreen = x.getImportance() <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE;
+                if (!onScreen && r != android.app.ApplicationExitInfo.REASON_ANR
+                        && r != android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) continue; // a closed app in the background is normal
+                StringBuilder sb = new StringBuilder("exit reason ").append(r).append(" status ").append(x.getStatus())
+                        .append(" importance ").append(x.getImportance())
+                        .append(" pss ").append(x.getPss()).append(" rss ").append(x.getRss()).append('\n');
+                if (r == android.app.ApplicationExitInfo.REASON_ANR) {
+                    try (java.io.InputStream in = x.getTraceInputStream()) {
+                        if (in != null) mainThread(sb, in);
+                    } catch (Throwable ignore) {
+                    }
+                }
+                save("exit", "-", sb.toString());
+            }
+            if (shown != null) p.edit().putString("exit_text", shown).apply();
+            if (newest > seen) p.edit().putLong("exit_seen", newest).apply();
+        } catch (Throwable ignore) {
+        }
+    }
+
+    /** The last way the app was closed, in plain words, for the settings row; null before Android 11. */
+    public static String lastExitText(Context context) {
+        if (android.os.Build.VERSION.SDK_INT < 30) return null;
+        return context.getSharedPreferences("addon_crash", Context.MODE_PRIVATE).getString("exit_text", null);
+    }
+
+    @android.annotation.TargetApi(30)
+    private static String label(android.app.ApplicationExitInfo x) {
+        String why;
+        switch (x.getReason()) {
+            case android.app.ApplicationExitInfo.REASON_ANR: why = "Ilova qotib qoldi va Android uni yopdi"; break;
+            case android.app.ApplicationExitInfo.REASON_CRASH: why = "Ilova xatosi"; break;
+            case android.app.ApplicationExitInfo.REASON_CRASH_NATIVE: why = "Ilovaning ichki xatosi (signal " + x.getStatus() + ")"; break;
+            case android.app.ApplicationExitInfo.REASON_LOW_MEMORY: why = "Telefon xotirasi kam, Android yopdi"; break;
+            case android.app.ApplicationExitInfo.REASON_SIGNALED: why = "Telefon tizimi yopdi (signal " + x.getStatus() + ")"; break;
+            case android.app.ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE: why = "Ko‘p quvvat ishlatgani uchun tizim yopdi"; break;
+            case android.app.ApplicationExitInfo.REASON_USER_REQUESTED:
+            case android.app.ApplicationExitInfo.REASON_USER_STOPPED: why = "Siz yopdingiz"; break;
+            case android.app.ApplicationExitInfo.REASON_EXIT_SELF: why = "Ilovaning o‘zi yopildi"; break;
+            default: why = "Boshqa sabab (kod " + x.getReason() + ")";
+        }
+        boolean onScreen = x.getImportance() <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE;
+        String when = new java.text.SimpleDateFormat("dd.MM HH:mm", java.util.Locale.US).format(new java.util.Date(x.getTimestamp()));
+        return when + ": " + why + (onScreen ? ", ekranda ochiq turganda" : ", orqa fonda");
+    }
+
+    /** From an ANR trace: the "main" thread's code lines only. */
+    private static void mainThread(StringBuilder sb, java.io.InputStream in) throws Exception {
+        java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(in, StandardCharsets.UTF_8));
+        String line;
+        boolean on = false;
+        int n = 0;
+        while ((line = br.readLine()) != null && n < 120) {
+            if (line.startsWith("\"main\"")) on = true;
+            else if (on && line.trim().isEmpty()) break;
+            if (on && (line.trim().startsWith("at ") || line.trim().startsWith("native:") || line.startsWith("\"main\""))) {
+                sb.append(line.trim()).append('\n');
+                n++;
+            }
         }
     }
 
@@ -73,32 +157,41 @@ public final class CrashReport {
         if (st.length > limit) sb.append("  ... ").append(st.length - limit).append(" more\n");
     }
 
-    /** A main thread that does not answer for FREEZE_MS: its code line is kept, once per freeze. */
+    /** A main thread that does not answer for FREEZE_MS: its code line is kept, once per freeze. Checked every second. */
     private static void watchFreezes() {
         Handler main = new Handler(Looper.getMainLooper());
         Thread w = new Thread(() -> {
+            final long[] answered = {SystemClock.uptimeMillis()};
+            long asked = 0;
             boolean reported = false;
             while (true) {
-                final long[] tick = {0};
-                main.post(() -> tick[0] = 1);
                 try {
-                    Thread.sleep(FREEZE_MS);
+                    Thread.sleep(1_000);
                 } catch (InterruptedException e) {
                     return;
                 }
-                if (tick[0] == 0) {
-                    if (!reported && !android.os.Debug.isDebuggerConnected()) {
-                        reported = true;
-                        try {
-                            StringBuilder sb = new StringBuilder("main thread not answering for " + FREEZE_MS / 1000 + " s\n");
-                            frames(sb, Looper.getMainLooper().getThread().getStackTrace(), 80);
-                            save("freeze", "main", sb.toString());
-                            sendSaved();
-                        } catch (Throwable ignore) {
-                        }
-                    }
-                } else {
+                long now = SystemClock.uptimeMillis();
+                boolean waiting;
+                synchronized (answered) {
+                    waiting = asked > answered[0];
+                }
+                if (!waiting) {
+                    asked = now;
                     reported = false;
+                    main.post(() -> {
+                        synchronized (answered) {
+                            answered[0] = SystemClock.uptimeMillis();
+                        }
+                    });
+                } else if (!reported && now - asked >= FREEZE_MS && !android.os.Debug.isDebuggerConnected()) {
+                    reported = true;
+                    try {
+                        StringBuilder sb = new StringBuilder("main thread not answering for " + (now - asked) / 1000 + " s\n");
+                        frames(sb, Looper.getMainLooper().getThread().getStackTrace(), 80);
+                        save("freeze", "main", sb.toString());
+                        sendSaved();
+                    } catch (Throwable ignore) {
+                    }
                 }
             }
         }, "addon-freeze-watch");
@@ -110,7 +203,10 @@ public final class CrashReport {
     private static synchronized void save(String kind, String thread, String trace) throws Exception {
         if (dir == null) return;
         File[] old = dir.listFiles();
-        if (old != null && old.length >= 10) return; // the server has not been reached yet: keep the first ones
+        if (old != null && old.length >= 10) { // the server has not been reached yet: drop the oldest, keep the newest
+            java.util.Arrays.sort(old, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+            for (int i = 0; i <= old.length - 10; i++) old[i].delete();
+        }
         JSONObject j = new JSONObject()
                 .put("kind", kind)
                 .put("time", System.currentTimeMillis())

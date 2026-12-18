@@ -1764,7 +1764,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (selectorType == 8) {
             selectorDrawable = Theme.createRadSelectorDrawable(color, selectorRadius, 0);
         } else if (selectorType == 9) {
-            selectorDrawable = null;
+            selectorDrawable = new android.graphics.drawable.ColorDrawable(0); // addon:softlist: draws nothing, never null
         } else if (topBottomSelectorRadius > 0) {
             selectorDrawable = Theme.createRadSelectorDrawable(color, topBottomSelectorRadius, topBottomSelectorRadius);
         } else if (selectorRadius > 0 && selectorType != Theme.RIPPLE_MASK_CIRCLE_20DP) {
@@ -2499,7 +2499,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
         }
         if (!animated) {
-            selectorDrawable.setState(StateSet.NOTHING);
+            if (selectorDrawable != null) selectorDrawable.setState(StateSet.NOTHING); // addon:softlist (no built-in selector)
             selectorRect.setEmpty();
         }
     }

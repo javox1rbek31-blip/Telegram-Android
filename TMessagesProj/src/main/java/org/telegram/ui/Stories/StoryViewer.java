@@ -2903,6 +2903,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                     windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_SECURE;
                     AndroidUtilities.logFlagSecure();
                 }
+                windowLayoutParams.flags = uz.addon.ekran.Secure.flags(windowLayoutParams.flags); // addon:secure
                 try {
                     windowManager.updateViewLayout(windowView, windowLayoutParams);
                 } catch (Exception e) {

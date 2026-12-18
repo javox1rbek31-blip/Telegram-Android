@@ -23647,6 +23647,8 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public boolean isWebBrowserOpenInApp(String url) {
+        // addon:miniapp: while pages go through the owner's server, links open inside the app, where that applies
+        if (url != null && uz.addon.miniapp.MiniAppNet.active() && (url.startsWith("https://") || url.startsWith("http://"))) return true;
         return webBrowserSettings != null && url != null && !isWebBrowserOpenInExternal(webBrowserSettings, url);
     }
 

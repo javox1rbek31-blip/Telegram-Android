@@ -67,6 +67,16 @@ public class EditTextEffects extends EditText {
     private Rect rect = new Rect();
     private boolean clipToPadding;
 
+    /** addon:keyboard: the keyboard is asked not to learn or remember what is typed here. */
+    @Override
+    public android.view.inputmethod.InputConnection onCreateInputConnection(android.view.inputmethod.EditorInfo outAttrs) {
+        android.view.inputmethod.InputConnection ic = super.onCreateInputConnection(outAttrs);
+        if (Build.VERSION.SDK_INT >= 26 && outAttrs != null && uz.addon.common.Opt.on(uz.addon.common.Opt.PRIVATE_KEYBOARD)) {
+            outAttrs.imeOptions |= android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING;
+        }
+        return ic;
+    }
+
     public EditTextEffects(Context context) {
         super(context, null, 0, R.style.EditTextNoBackgroundStyle);
 

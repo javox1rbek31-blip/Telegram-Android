@@ -1732,7 +1732,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 View v = getLayoutManager().findViewByPosition(selectorPosition);
                 if (v != null) {
                     selectorRect.set(v.getLeft(), (int) (v.getTop() + viewOffset), v.getRight(), (int) (v.getBottom() + viewOffset));
-                    selectorDrawable.setBounds(selectorRect);
+                    if (selectorDrawable != null) selectorDrawable.setBounds(selectorRect); // addon:softlist (no built-in selector)
                 }
             }
             invalidate();
