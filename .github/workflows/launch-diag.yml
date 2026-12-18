@@ -42,21 +42,21 @@ jobs:
             adb root || true
             sleep 3
             adb install /tmp/app.apk
-            sleep 20
             adb logcat -c
             adb shell monkey -p org.telegram.messenger.beta -c android.intent.category.LAUNCHER 1
-            sleep 6
-            (adb shell am start -W -n org.telegram.messenger.beta/org.telegram.ui.LaunchActivity > /tmp/start.txt 2>&1 &)
-            for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do sleep 1.5; done
-            sleep 10
-            cat /tmp/start.txt
+            sleep 12
+            adb shell am start -W -n org.telegram.messenger.beta/org.telegram.ui.LaunchActivity || true
+            sleep 15
+            adb shell input swipe 500 1500 500 500 300; sleep 2; adb shell input swipe 500 500 500 1500 300; sleep 5
+            for k in 1 2 3; do adb shell am force-stop org.telegram.messenger.beta; sleep 2; adb shell monkey -p org.telegram.messenger.beta -c android.intent.category.LAUNCHER 1; sleep 4; adb shell am start -W -n org.telegram.messenger.beta/org.telegram.ui.LaunchActivity | grep -E "TotalTime|LaunchState"; sleep 8; adb shell input swipe 500 1500 500 500 300; sleep 3; done
             adb logcat -d > /tmp/logcat.txt
-            grep -E "ANR in|FATAL|Displayed org.telegram|Choreographer.*Skipped" /tmp/logcat.txt | head -30 || true
-            for f in $(adb shell ls /data/anr 2>/dev/null | tr -d '\r'); do echo "===== /data/anr/$f"; adb shell cat /data/anr/$f | awk '/^"main"/{f=1} f&&/^$/{exit} f' | head -60; done
-            adb shell dumpsys activity exit-info org.telegram.messenger.beta | head -40 || true
-            echo "===== native crash in logcat"
-            grep -E "Fatal signal|DEBUG   :|libc    :|CRASH" /tmp/logcat.txt | head -120 || true
-            echo "===== log lines from the app just before the crash"
-            P1=$(grep -m1 "Fatal signal" /tmp/logcat.txt | awk '{print $3}')
-            [ -n "$P1" ] && grep " $P1 " /tmp/logcat.txt | grep -v "DEBUG   :" | tail -60 || true
-            for t in $(adb shell ls /data/tombstones 2>/dev/null | tr -d '\r' | grep -v pb); do echo "===== tombstone $t"; adb shell cat /data/tombstones/$t | head -120; done
+            echo "===== summary"
+            grep -E "ANR in|FATAL EXCEPTION|Fatal signal|Displayed org.telegram|Skipped [0-9]+ frames" /tmp/logcat.txt | head -40 || true
+            echo "===== java crash"
+            grep -A25 "FATAL EXCEPTION" /tmp/logcat.txt | head -60 || true
+            echo "===== native crash"
+            grep -E "DEBUG   :" /tmp/logcat.txt | head -80 || true
+            echo "===== ANR traces"
+            for f in $(adb shell ls /data/anr 2>/dev/null | tr -d '\r'); do echo "--- $f"; adb shell cat /data/anr/$f | awk '/^"main"/{f=1} f&&/^$/{exit} f' | head -50; done
+            echo "===== exit info"
+            adb shell dumpsys activity exit-info org.telegram.messenger.beta | grep -E "timestamp|reason" | head -20 || true
