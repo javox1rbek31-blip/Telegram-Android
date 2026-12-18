@@ -64,6 +64,25 @@ public final class MiniAppNet {
         return chosen > 0;
     }
 
+    /** For the app's own downloads from web pages: through the same server while one is chosen. */
+    public static java.net.Proxy javaProxy() {
+        ServerSocket l = local;
+        if (!active()) return java.net.Proxy.NO_PROXY;
+        // A server is chosen but the local bridge is down: fail instead of going direct.
+        if (l == null || l.isClosed()) return new java.net.Proxy(java.net.Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", 9));
+        return new java.net.Proxy(java.net.Proxy.Type.HTTP, new InetSocketAddress("127.0.0.1", l.getLocalPort()));
+    }
+
+    /** Android's own download service can't use our server, so it would show the real IP: stop it while a server is chosen. */
+    public static boolean blockSystemDownload(android.content.Context ctx) {
+        if (!active()) return false;
+        try {
+            org.telegram.messenger.AndroidUtilities.runOnUIThread(() -> android.widget.Toast.makeText(ctx.getApplicationContext(),
+                "Mini App serveri yoqilgan: haqiqiy IP ko‘rinmasligi uchun bu yuklab olish o‘chirilgan", android.widget.Toast.LENGTH_LONG).show());
+        } catch (Throwable ignore) {}
+        return true;
+    }
+
     public static boolean supported() {
         try {
             return WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE);
@@ -97,7 +116,14 @@ public final class MiniAppNet {
     /** WebRTC can reveal the phone's own address around a proxy, so pages here do not get it. */
     private static final String NO_WEBRTC = "(function(){var n=['RTCPeerConnection','webkitRTCPeerConnection','RTCDataChannel',"
             + "'RTCSessionDescription','RTCIceCandidate','RTCRtpSender','RTCRtpReceiver','RTCRtpTransceiver'];"
-            + "for(var i=0;i<n.length;i++){try{Object.defineProperty(window,n[i],{value:undefined,writable:false,configurable:false});}catch(e){}}})();";
+            + "function strip(w){if(!w)return w;for(var i=0;i<n.length;i++){try{Object.defineProperty(w,n[i],{value:undefined,writable:false,configurable:false});}catch(e){}}return w;}"
+            + "strip(window);"
+            + "try{var P=HTMLIFrameElement.prototype,cw=Object.getOwnPropertyDescriptor(P,'contentWindow'),cd=Object.getOwnPropertyDescriptor(P,'contentDocument');"
+            + "Object.defineProperty(P,'contentWindow',{get:function(){var w=cw.get.call(this);try{strip(w);}catch(e){}return w;},configurable:true});"
+            + "Object.defineProperty(P,'contentDocument',{get:function(){var d=cd.get.call(this);try{if(d)strip(d.defaultView);}catch(e){}return d;},configurable:true});}catch(e){}"
+            + "try{var fr=window.frames;for(var j=0;j<fr.length;j++){try{strip(fr[j]);}catch(e){}}}catch(e){}"
+            + "try{var op=window.open;window.open=function(){var w=op.apply(window,arguments);try{strip(w);}catch(e){}return w;};}catch(e){}"
+            + "})();";
 
     /**
      * The server's time zone in place of the phone's: Date, Intl and their text forms agree with each
@@ -163,12 +189,10 @@ public final class MiniAppNet {
                 ProxyController.getInstance().clearProxyOverride(Runnable::run, () -> { });
                 return;
             }
-            if (!startLocal()) {
-                chosen = 0;
-                return;
-            }
             chosen = want;
-            ProxyConfig.Builder b = new ProxyConfig.Builder().addProxyRule("127.0.0.1:" + local.getLocalPort());
+            // if the local proxy cannot start, pages fail to open rather than go out with the phone's own address
+            String rule = startLocal() ? "127.0.0.1:" + local.getLocalPort() : "127.0.0.1:9";
+            ProxyConfig.Builder b = new ProxyConfig.Builder().addProxyRule(rule);
             for (String d : DIRECT) b.addBypassRule(d);
             ProxyController.getInstance().setProxyOverride(b.build(), Runnable::run, () -> { });
         } catch (Throwable ignore) {
@@ -263,6 +287,10 @@ public final class MiniAppNet {
                 forward = sb.toString().getBytes(StandardCharsets.ISO_8859_1);
             }
             if (host.startsWith("[") && host.endsWith("]")) host = host.substring(1, host.length() - 1);
+            if (host.isEmpty() || port < 1 || port > 65535 || !host.matches("[A-Za-z0-9.:_-]+")) {
+                cout.write("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
+                return;
+            }
             int server = chosen;
             if (server <= 0) {
                 cout.write("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1));
@@ -284,6 +312,23 @@ public final class MiniAppNet {
             }
             client.setSoTimeout(0);
             up.setSoTimeout(0);
+            if (forward != null && !head.toLowerCase(Locale.US).contains("\r\ntransfer-encoding:")) {
+                // plain http: only this one request goes to this site, never a later one meant for another
+                long len = 0;
+                for (String line : head.split("\r\n")) {
+                    if (line.regionMatches(true, 0, "content-length:", 0, 15)) len = Long.parseLong(line.substring(15).trim());
+                }
+                byte[] buf = new byte[8192];
+                while (len > 0) {
+                    int r = cin.read(buf, 0, (int) Math.min(buf.length, len));
+                    if (r < 0) break;
+                    uout.write(buf, 0, r);
+                    len -= r;
+                }
+                uout.flush();
+                copy(up, client);
+                return;
+            }
             final Socket u = up;
             Thread back = new Thread(() -> copy(u, client), "addon-miniapp-back");
             back.setDaemon(true);
@@ -330,6 +375,7 @@ public final class MiniAppNet {
                 closeQuietly(tls);
                 return null;
             }
+            s.setSoTimeout(0);
             return tls;
         } catch (Throwable t) {
             closeQuietly(s);

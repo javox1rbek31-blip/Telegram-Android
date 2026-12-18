@@ -1586,6 +1586,7 @@ public class WebPlayerView extends ViewGroup implements VideoPlayer.VideoPlayerD
                 super.onDetachedFromWindow();
             }
         };
+        uz.addon.miniapp.MiniAppNet.guard(webView); // addon:miniapp
         webView.addJavascriptInterface(new JavaScriptInterface(value -> {
             if (currentTask != null && !currentTask.isCancelled()) {
                 if (currentTask instanceof YoutubeVideoTask) {

@@ -9996,7 +9996,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 if (Build.VERSION.SDK_INT >= 28) {
                     params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                 }
-                window.setAttributes(params);
+                window.setAttributes(uz.addon.ekran.Secure.params(params));
             }
 
             @Override
@@ -10024,7 +10024,7 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
                 try {
                     WindowManager.LayoutParams params = getWindow().getAttributes();
                     params.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-                    getWindow().setAttributes(params);
+                    getWindow().setAttributes(uz.addon.ekran.Secure.params(params));
                 } catch (Exception e) {
                     FileLog.e(e);
                 }

@@ -245,7 +245,7 @@ public class SecretVoicePlayer extends Dialog {
         }
         params.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
         params.flags |= WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
 
         windowView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_FULLSCREEN);
         AndroidUtilities.setLightNavigationBar(windowView, !Theme.isCurrentThemeDark());
@@ -834,7 +834,7 @@ public class SecretVoicePlayer extends Dialog {
 
             WindowManager.LayoutParams params = getWindow().getAttributes();
             params.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-            getWindow().setAttributes(params);
+            getWindow().setAttributes(uz.addon.ekran.Secure.params(params));
         }
 
         if (earListener != null) {

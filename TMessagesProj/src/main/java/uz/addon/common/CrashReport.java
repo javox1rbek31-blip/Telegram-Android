@@ -49,8 +49,17 @@ public final class CrashReport {
                 if (prev != null) prev.uncaughtException(t, e);
             });
             watchFreezes();
-            lastExits(context);
-            sendSaved();
+            final Context app = context.getApplicationContext();
+            Thread t = new Thread(() -> { // reading exit records and sending is slow: keep it off the start-up path
+                try {
+                    lastExits(app);
+                    sendSaved();
+                } catch (Throwable ignore) {
+                }
+            }, "addon-crash-send");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.start();
         } catch (Throwable ignore) {
         }
     }
@@ -163,6 +172,7 @@ public final class CrashReport {
         Thread w = new Thread(() -> {
             final long[] answered = {SystemClock.uptimeMillis()};
             long asked = 0;
+            long lastTick = SystemClock.uptimeMillis();
             boolean reported = false;
             while (true) {
                 try {
@@ -171,6 +181,16 @@ public final class CrashReport {
                     return;
                 }
                 long now = SystemClock.uptimeMillis();
+                if (now - lastTick > 2_500) { // this watcher itself was paused (the system froze the app): start over
+                    lastTick = now;
+                    synchronized (answered) {
+                        answered[0] = now;
+                    }
+                    asked = 0;
+                    reported = false;
+                    continue;
+                }
+                lastTick = now;
                 boolean waiting;
                 synchronized (answered) {
                     waiting = asked > answered[0];
@@ -223,19 +243,24 @@ public final class CrashReport {
     }
 
     /** Sends the saved reports in the background; each one is deleted once the server has it. */
+    private static final Object SEND_LOCK = new Object();
+
     private static void sendSaved() {
         String base = AddonKeys.aiServer().trim();
         String token = AddonKeys.openrouterKey().trim();
         if (base.isEmpty() || token.isEmpty() || dir == null) return;
         Thread t = new Thread(() -> {
-            File[] files = dir.listFiles();
-            if (files == null) return;
-            for (File f : files) {
-                try {
-                    byte[] body = Files.readAllBytes(f.toPath());
-                    if (post(base + "/crash", token, body)) f.delete();
-                } catch (Throwable ignore) {
-                    return;
+            synchronized (SEND_LOCK) { // one sender at a time, so no report goes twice
+                File[] files = dir.listFiles();
+                if (files == null) return;
+                for (File f : files) {
+                    try {
+                        if (!f.isFile()) continue;
+                        byte[] body = Files.readAllBytes(f.toPath());
+                        if (post(base + "/crash", token, body)) f.delete();
+                    } catch (Throwable ignore) {
+                        return;
+                    }
                 }
             }
         }, "addon-crash-send");

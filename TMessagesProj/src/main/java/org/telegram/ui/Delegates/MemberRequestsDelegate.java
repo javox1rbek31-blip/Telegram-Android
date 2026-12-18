@@ -847,7 +847,7 @@ public class MemberRequestsDelegate implements MemberRequestCell.OnClickListener
             if (Build.VERSION.SDK_INT >= 28) {
                 params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             }
-            getWindow().setAttributes(params);
+            getWindow().setAttributes(uz.addon.ekran.Secure.params(params));
         }
 
         public void setImporter(TLRPC.TL_chatInviteImporter importer, BackupImageView imageView) {

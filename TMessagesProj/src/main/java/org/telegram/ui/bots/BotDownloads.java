@@ -214,6 +214,7 @@ public class BotDownloads {
             request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE);
             uz.addon.vault.Vault.target(context, request, file_name); // addon:vault
 
+            if (uz.addon.miniapp.MiniAppNet.blockSystemDownload(context)) { cancelled = true; done = true; return; }
             id = downloadManager.enqueue(request);
         }
 
@@ -337,7 +338,7 @@ public class BotDownloads {
             protected String doInBackground(String... strings) {
                 try {
 
-                    HttpURLConnection urlConnection = (HttpURLConnection) new URL(url).openConnection();
+                    HttpURLConnection urlConnection = (HttpURLConnection) new URL(url).openConnection(uz.addon.miniapp.MiniAppNet.javaProxy());
                     urlConnection.setRequestMethod("GET");
                     urlConnection.setRequestProperty("Accept-Encoding", "identity");
                     urlConnection.setConnectTimeout(1000);

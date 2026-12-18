@@ -135,19 +135,22 @@ public final class Opt {
         return !p().getString(slot + "_hash", "").isEmpty();
     }
 
+    /** Set when the last check could not reach the phone's key store: the try must not count as wrong. */
+    public static volatile boolean keyStoreFailed;
+
     private static void put(String slot, String code) {
         byte[] salt = new byte[16];
         new SecureRandom().nextBytes(salt);
         byte[] h = hash(salt, code, CODE_ROUNDS);
-        byte[] k = keyed(h);
-        SharedPreferences.Editor e = p().edit().putString(slot + "_salt", hex(salt));
+        byte[] k = keyed(h, true);
+        SharedPreferences.Editor e = p().edit().putString(slot + "_salt", hex(salt)).putInt(slot + "_len", code.length());
         if (k != null) e.putString(slot + "_hash", hex(k)).putInt(slot + "_v", 2);
         else e.putString(slot + "_hash", hex(h)).remove(slot + "_v");
         e.commit();
     }
 
     private static void drop(String slot) {
-        p().edit().remove(slot + "_salt").remove(slot + "_hash").remove(slot + "_v").commit();
+        p().edit().remove(slot + "_salt").remove(slot + "_hash").remove(slot + "_v").remove(slot + "_len").commit();
     }
 
     private static boolean matches(String slot, String code) {
@@ -156,12 +159,22 @@ public final class Opt {
         byte[] salt = unhex(p().getString(slot + "_salt", ""));
         byte[] h = hash(salt, code, CODE_ROUNDS);
         if (p().getInt(slot + "_v", 1) == 2) {
-            byte[] k = keyed(h);
-            return k != null && MessageDigest.isEqual(k, unhex(stored));
+            byte[] k = keyed(h, false); // never a new key here: a new key could never match the saved code
+            if (k == null) {
+                keyStoreFailed = true;
+                return false;
+            }
+            return MessageDigest.isEqual(k, unhex(stored));
         }
         boolean ok = MessageDigest.isEqual(h, unhex(stored));
-        if (ok && keyed(h) != null) put(slot, code); // an older code moves to the phone's key store
+        if (ok && keyed(h, true) != null) put(slot, code); // an older code moves to the phone's key store
         return ok;
+    }
+
+    /** True when a typed number has the length of the real or the decoy code (only those count toward the erase). */
+    public static boolean codeLength(int len) {
+        return len == p().getInt("code_len", -1) || len == p().getInt("decoy_len", -1)
+                || (len >= 4 && p().getInt("code_len", -1) < 0); // a code saved before its length was kept
     }
 
     // --- the phone's key store ----------------------------------------------------------------------
@@ -169,23 +182,30 @@ public final class Opt {
     // of the app's files is no help in guessing the code on another computer.
     private static final String KEY_ALIAS = "addon_code_key";
 
-    private static byte[] keyed(byte[] h) {
+    private static byte[] keyed(byte[] h, boolean create) {
         if (Build.VERSION.SDK_INT < 23) return null;
-        try {
-            java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
-            ks.load(null);
-            java.security.Key key = ks.getKey(KEY_ALIAS, null);
-            if (key == null) {
-                javax.crypto.KeyGenerator g = javax.crypto.KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore");
-                g.init(new KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_SIGN).build());
-                key = g.generateKey();
+        for (int attempt = 0; attempt < 2; attempt++) { // the key store sometimes fails once on some phones
+            try {
+                java.security.KeyStore ks = java.security.KeyStore.getInstance("AndroidKeyStore");
+                ks.load(null);
+                java.security.Key key = ks.getKey(KEY_ALIAS, null);
+                if (key == null) {
+                    if (!create) return null;
+                    javax.crypto.KeyGenerator g = javax.crypto.KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, "AndroidKeyStore");
+                    g.init(new KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_SIGN).build());
+                    key = g.generateKey();
+                }
+                javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+                mac.init(key);
+                return mac.doFinal(h);
+            } catch (Throwable e) {
+                try {
+                    Thread.sleep(150);
+                } catch (InterruptedException ignored) {
+                }
             }
-            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
-            mac.init(key);
-            return mac.doFinal(h);
-        } catch (Throwable e) {
-            return null;
         }
+        return null;
     }
 
     // --- wrong codes in a row, kept across restarts (for the "erase after 5" switch) -----------------

@@ -320,7 +320,7 @@ public class ScrimOptions extends Dialog {
             | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
 
         AndroidUtilities.applyEdgeToEdgeLayoutParams(params);
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
 
         windowView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_VISIBLE);
         AndroidUtilities.setLightNavigationBar(windowView, !Theme.isCurrentThemeDark());

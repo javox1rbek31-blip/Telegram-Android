@@ -279,6 +279,7 @@ public class PhotoViewerWebView extends FrameLayout {
                 super.onDetachedFromWindow();
             }
         };
+        uz.addon.miniapp.MiniAppNet.guard(webView); // addon:miniapp
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         if (Build.VERSION.SDK_INT >= 17) {

@@ -304,7 +304,7 @@ public class PollItemMenu extends Dialog {
                 | WindowManager.LayoutParams.FLAG_FULLSCREEN
                 | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         AndroidUtilities.applyEdgeToEdgeLayoutParams(params);
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
 
         windowView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_FULLSCREEN);
         AndroidUtilities.setLightNavigationBar(windowView, !Theme.isCurrentThemeDark());

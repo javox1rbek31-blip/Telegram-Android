@@ -213,6 +213,7 @@ public class WebviewActivity extends BaseFragment {
 
         AndroidUtilities.checkAndroidTheme(context, true);
         webView = new WebView(context);
+        uz.addon.miniapp.MiniAppNet.guard(webView); // addon:miniapp
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
 

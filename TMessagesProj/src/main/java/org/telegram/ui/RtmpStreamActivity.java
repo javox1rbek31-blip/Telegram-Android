@@ -533,7 +533,7 @@ public class RtmpStreamActivity extends Dialog implements NotificationCenter.Not
             // the window takes the whole screen; the insets come to the content
             params.setFitInsetsTypes(0);
         }
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
         contentView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);

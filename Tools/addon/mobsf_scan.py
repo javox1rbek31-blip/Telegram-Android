@@ -19,6 +19,8 @@ for _ in range(90):
     try:
         urllib.request.urlopen(URL + "/api_docs", timeout=5)
         break
+    except urllib.error.HTTPError:
+        break  # it answered (even 401/404 means it is up)
     except Exception:
         time.sleep(5)
 

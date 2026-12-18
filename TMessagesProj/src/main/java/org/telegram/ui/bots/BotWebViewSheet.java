@@ -1180,7 +1180,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
         } else {
             params.flags &=~ WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS;
         }
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             window.setStatusBarColor(Color.TRANSPARENT);
@@ -1300,7 +1300,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             } else {
                 windowView.setSystemUiVisibility(windowView.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
             }
-            window.setAttributes(params);
+            window.setAttributes(uz.addon.ekran.Secure.params(params));
         } catch (Exception e) {
             FileLog.e(e);
         }

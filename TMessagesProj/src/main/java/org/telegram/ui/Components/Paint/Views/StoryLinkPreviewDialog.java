@@ -292,7 +292,7 @@ public class StoryLinkPreviewDialog extends Dialog {
         if (Build.VERSION.SDK_INT >= 28) {
             params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
 
         windowView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_VISIBLE);
         AndroidUtilities.setLightNavigationBar(windowView, !Theme.isCurrentThemeDark());

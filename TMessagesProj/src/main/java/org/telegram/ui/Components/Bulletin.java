@@ -2621,7 +2621,7 @@ public class Bulletin {
                 if (Build.VERSION.SDK_INT >= 28) {
                     params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                 }
-                window.setAttributes(params);
+                window.setAttributes(uz.addon.ekran.Secure.params(params));
                 AndroidUtilities.setLightNavigationBar(this, AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_windowBackgroundGray)) > 0.721f);
             } catch (Exception ignore) {}
         }
@@ -2671,7 +2671,7 @@ public class Bulletin {
                 } else {
                     params.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
                 }
-                BulletinWindow.this.getWindow().setAttributes(params);
+                BulletinWindow.this.getWindow().setAttributes(uz.addon.ekran.Secure.params(params));
             }
 
             @Nullable
@@ -2680,7 +2680,7 @@ public class Bulletin {
             }
 
             public void updateLayout() {
-                BulletinWindow.this.getWindow().setAttributes(params);
+                BulletinWindow.this.getWindow().setAttributes(uz.addon.ekran.Secure.params(params));
             }
         }
     }

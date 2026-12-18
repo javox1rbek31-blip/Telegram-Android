@@ -185,7 +185,7 @@ public class SozlamaActivity extends BaseFragment {
                     }
                     AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
                     b.setTitle("Diqqat");
-                    b.setMessage("Currency’da 4 va undan ko‘p raqamli son 5 marta ketma-ket terilib natija bosilsa va u kod bo‘lmasa, ilova Telegram akkauntidan chiqadi va ichidagi hamma narsani (sozlamalar, ilova galereyasi, saqlanganlar) o‘chiradi. Buni qaytarib bo‘lmaydi. Kodingizni unutmang.");
+                    b.setMessage("Currency’da kodingiz uzunligidagi noto‘g‘ri son 5 marta ketma-ket terilib natija bosilsa, ilova Telegram akkauntidan chiqadi va ichidagi hamma narsani (sozlamalar, ilova galereyasi, saqlanganlar) o‘chiradi. Buni qaytarib bo‘lmaydi. Kodingizni unutmang.");
                     b.setPositiveButton("Yoqish", (d, w) -> {
                         Opt.resetWrongCodes();
                         Opt.set(r.key, true);

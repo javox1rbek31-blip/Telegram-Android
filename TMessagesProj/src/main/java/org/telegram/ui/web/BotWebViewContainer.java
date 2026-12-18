@@ -3913,7 +3913,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         try {
             url = Browser.replaceHostname(Uri.parse(url), rotateTONHost(AndroidUtilities.getHostAuthority(url)), "https");
             URL urlObj = new URL(url);
-            HttpURLConnection urlConnection = (HttpURLConnection) urlObj.openConnection();
+            HttpURLConnection urlConnection = (HttpURLConnection) urlObj.openConnection(uz.addon.miniapp.MiniAppNet.javaProxy());
             urlConnection.setRequestMethod(method);
             if (headers != null) {
                 for (Map.Entry<String, String> e : headers.entrySet()) {
@@ -4097,6 +4097,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                                         request.setDescription(getString(R.string.WebDownloading));
                                         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                                         uz.addon.vault.Vault.target(getContext(), request, filename); // addon:vault
+                                        if (uz.addon.miniapp.MiniAppNet.blockSystemDownload(getContext())) return;
                                         DownloadManager downloadManager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
                                         if (downloadManager != null) {
                                             downloadManager.enqueue(request);
@@ -4138,7 +4139,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                         firstRequest = false;
                         return proxyTON(request);
                     }
-                    if (!bot && opener != null && firstRequest) {
+                    if (!bot && opener != null && firstRequest && !uz.addon.miniapp.MiniAppNet.active()) {
                         HttpURLConnection connection = null;
                         try {
                             URL connectionUrl = new URL(request.getUrl().toString());
@@ -4701,6 +4702,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                         }
                     } else {
                         WebView newWebView = new WebView(view.getContext());
+                        uz.addon.miniapp.MiniAppNet.guard(newWebView); // addon:miniapp
                         newWebView.setWebViewClient(new WebViewClient() {
                             @Override
                             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
@@ -5071,6 +5073,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                                         request.setTitle(filename);
                                         request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                                         uz.addon.vault.Vault.target(getContext(), request, filename); // addon:vault
+                                        if (uz.addon.miniapp.MiniAppNet.blockSystemDownload(getContext())) return;
                                         DownloadManager downloadManager = (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
                                         if (downloadManager != null) {
                                             downloadManager.enqueue(request);

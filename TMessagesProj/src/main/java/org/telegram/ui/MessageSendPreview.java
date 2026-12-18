@@ -1176,7 +1176,7 @@ public class MessageSendPreview extends Dialog implements NotificationCenter.Not
                 WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS;
         params.flags |= WindowManager.LayoutParams.FLAG_FULLSCREEN;
         params.flags |= WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
 
         windowView.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_VISIBLE);
         AndroidUtilities.setLightNavigationBar(windowView, !Theme.isCurrentThemeDark());
@@ -1613,7 +1613,7 @@ public class MessageSendPreview extends Dialog implements NotificationCenter.Not
             Window window = getWindow();
             WindowManager.LayoutParams params = window.getAttributes();
             params.flags &= ~WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
-            window.setAttributes(params);
+            window.setAttributes(uz.addon.ekran.Secure.params(params));
             focusable = true;
         } catch (Exception e) {
             FileLog.e(e);

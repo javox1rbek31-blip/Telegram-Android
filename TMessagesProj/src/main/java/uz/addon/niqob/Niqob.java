@@ -195,6 +195,7 @@ public final class Niqob {
         synchronized (Niqob.class) {
             if (now < lockedUntil) return false; // during the pause even the right code does nothing
         }
+        uz.addon.common.Opt.keyStoreFailed = false;
         boolean ok = codeOk(code);
         boolean decoy = false;
         if (!ok && uz.addon.common.Opt.hasDecoy() && uz.addon.common.Opt.decoyMatches(code)) { // addon:decoy
@@ -204,7 +205,9 @@ public final class Niqob {
         if (ok) uz.addon.hidden.Hidden.decoy = decoy;
         if (ok) {
             uz.addon.common.Opt.resetWrongCodes();
-        } else if (code.matches("\\d{4,}") // only what could be a code (4+ digits); a plain sum like 250 or 12.5 does not count
+        } else if (uz.addon.common.Opt.keyStoreFailed) {
+            return false; // the phone's key store did not answer: not a wrong code, try again
+        } else if (code.matches("\\d+") && uz.addon.common.Opt.codeLength(code.length()) // only numbers as long as the code count; plain sums do not
                 && uz.addon.common.Opt.on(uz.addon.common.Opt.WIPE_AFTER_5) && uz.addon.common.Opt.addWrongCode() >= 5) {
             uz.addon.common.Opt.resetWrongCodes();
             Wipe.now(org.telegram.messenger.ApplicationLoader.applicationContext);

@@ -362,6 +362,7 @@ public class WebInstantView {
         container.addView(webViewContainer);
 
         final WebView webView = new WebView(context);
+        uz.addon.miniapp.MiniAppNet.guard(webView); // addon:miniapp
         final WebSettings settings = webView.getSettings();
         settings.setAllowContentAccess(false);
         settings.setDatabaseEnabled(false);

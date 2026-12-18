@@ -106,6 +106,7 @@
     <application
         android:name="org.telegram.messenger.ApplicationLoader"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:restoreAnyVersion="true"
         android:backupAgent=".BackupAgent"
         android:hardwareAccelerated="true"

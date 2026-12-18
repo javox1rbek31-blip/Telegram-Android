@@ -482,6 +482,7 @@ public class EmbedBottomSheet extends BottomSheet {
                 return result;
             }
         };
+        uz.addon.miniapp.MiniAppNet.guard(webView); // addon:miniapp
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);

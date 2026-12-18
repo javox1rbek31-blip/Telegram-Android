@@ -5,7 +5,7 @@ The key is made the same way from the same SIGN_SEED every time (an EC P-256 key
 self-signed certificate with fixed dates, signed deterministically), so every build has the
 same signer. A signing lineage from the old public Telegram test key to this key lets the
 new APK install over versions signed the old way (Android 9+ keeps the user's data).
-Without SIGN_SEED nothing changes: the APK stays signed the old way.
+Without SIGN_SEED the build stops.
 Usage: sign_rotate.py APK
 """
 import datetime, glob, hashlib, os, secrets, subprocess, sys, tempfile
@@ -13,8 +13,8 @@ import datetime, glob, hashlib, os, secrets, subprocess, sys, tempfile
 apk = sys.argv[1]
 seed = os.environ.get("SIGN_SEED", "").strip()
 if len(seed) < 20:
-    print("::warning::SIGN_SEED is not set (or shorter than 20 characters): the APK keeps the old signature.")
-    sys.exit(0)
+    print("::error::SIGN_SEED is not set (or shorter than 20 characters): stopping, so no APK goes out with the old signature.")
+    sys.exit(1)
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization

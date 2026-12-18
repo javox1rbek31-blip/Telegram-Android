@@ -425,6 +425,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             WindowManager.LayoutParams.FLAG_LAYOUT_INSET_DECOR |
             WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS |
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        windowLayoutParams.flags = uz.addon.ekran.Secure.flags(windowLayoutParams.flags); // addon:secure
         isClosed = false;
         unreadStateChanged = false;
 

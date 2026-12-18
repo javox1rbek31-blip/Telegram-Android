@@ -1445,7 +1445,7 @@ public abstract class AttachSheetDialog extends Dialog {
         AndroidUtilities.applyEdgeToEdgeLayoutParams(params);
         // as the activity window: the screen's top rate, not the rate of a 30 fps camera preview drawn in this window
         params.preferredRefreshRate = AndroidUtilities.screenMaxRefreshRate;
-        window.setAttributes(params);
+        window.setAttributes(uz.addon.ekran.Secure.params(params));
         writeSoftInputParams();
     }
 
@@ -1475,7 +1475,7 @@ public abstract class AttachSheetDialog extends Dialog {
         if (params.softInputMode != mode || params.flags != flags) {
             params.softInputMode = mode;
             params.flags = flags;
-            window.setAttributes(params);
+            window.setAttributes(uz.addon.ekran.Secure.params(params));
         }
     }
 

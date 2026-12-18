@@ -1211,6 +1211,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                     }
                 };
+                uz.addon.miniapp.MiniAppNet.guard(webView); // addon:miniapp
                 webView.getSettings().setJavaScriptEnabled(true);
                 webView.getSettings().setDomStorageEnabled(true);
 
@@ -2492,6 +2493,7 @@ public class PaymentFormActivity extends BaseFragment implements NotificationCen
                             return super.onTouchEvent(event);
                         }
                     };
+                    uz.addon.miniapp.MiniAppNet.guard(webView); // addon:miniapp
                     webView.setBackgroundColor(0xffffffff);
                     webView.getSettings().setJavaScriptEnabled(true);
                     webView.getSettings().setDomStorageEnabled(true);

@@ -7253,6 +7253,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         super.onResume();
         uz.addon.niqob.Niqob.onResume(this); // addon:niqob:resume
         uz.addon.bugun.Stats.onResume(); // addon:stats
+        uz.addon.ekran.ClipClear.resumed(); // addon:clip
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);

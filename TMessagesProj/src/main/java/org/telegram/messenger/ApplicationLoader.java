@@ -306,6 +306,7 @@ public class ApplicationLoader extends Application {
         }
 
         uz.addon.common.CrashReport.install(this); // addon:crash
+        uz.addon.ekran.Secure.install(this); // addon:secure
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();
 
