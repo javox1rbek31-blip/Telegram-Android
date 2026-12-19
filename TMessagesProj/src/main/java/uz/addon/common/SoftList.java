@@ -190,6 +190,7 @@ public final class SoftList {
             boolean dark = AndroidUtilities.computePerceivedBrightness(bg) < 0.5f;
             int cardColor = androidx.core.graphics.ColorUtils.blendARGB(bg, fg, dark ? 0.07f : 0.045f);
             int pressColor = androidx.core.graphics.ColorUtils.blendARGB(bg, fg, dark ? 0.16f : 0.11f);
+            if (uz.addon.fon.Fon.active()) cardColor = androidx.core.graphics.ColorUtils.setAlphaComponent(cardColor, 0xD4); // addon:fon: the pattern shows around the cards
             float maxRad = AndroidUtilities.dp(MAX_RADIUS_DP);
             for (int i = 0, n = parent.getChildCount(); i < n; i++) {
                 View v = parent.getChildAt(i);
@@ -199,7 +200,7 @@ public final class SoftList {
                 oval(v);
                 float rad = Math.min(r.height() / 2f, maxRad);
                 card.setColor(cardColor);
-                card.setAlpha((int) (255 * a));
+                card.setAlpha((int) (android.graphics.Color.alpha(cardColor) * a));
                 c.drawRoundRect(r, rad, rad, card);
                 if (v == target && shown > 0f) {
                     press.setColor(pressColor);

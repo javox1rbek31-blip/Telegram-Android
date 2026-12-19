@@ -9621,6 +9621,8 @@ public class Theme {
     }
 
     public static Drawable getCachedWallpaperNonBlocking() {
+        Drawable addonFon = uz.addon.fon.Fon.wallpaper(); // addon:fon: the national pattern or his own picture
+        if (addonFon != null) return addonFon;
         if (themedWallpaper != null) {
             return themedWallpaper;
         } else {

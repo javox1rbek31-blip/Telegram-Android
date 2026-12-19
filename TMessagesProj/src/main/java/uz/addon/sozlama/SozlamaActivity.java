@@ -53,6 +53,7 @@ public class SozlamaActivity extends BaseFragment {
     public static final List<Object> SECTIONS = new ArrayList<>();
 
     static {
+        SECTIONS.add("Ko‘rinish");
         SECTIONS.add("Kirish");
         SECTIONS.add(new Row(Opt.FINGERPRINT, "Barmoq izi bilan kirish", "Currency’da natijani bosib turing"));
         SECTIONS.add(new Row(Opt.SHAKE_HIDE, "Silkitganda yashirish", "Telefonni ikki marta silkitsangiz Currency ochiladi"));
@@ -87,7 +88,9 @@ public class SozlamaActivity extends BaseFragment {
     }
 
     private LinearLayout list;
-    private TextSettingsCell codeCell, decoyCell, galleryCell, cacheCell;
+    private TextSettingsCell codeCell, decoyCell, galleryCell, cacheCell, fonCell;
+    private FrameLayout rootView;
+    private String fonShown = uz.addon.fon.Fon.selected();
 
     @Override
     public View createView(Context context) {
@@ -102,6 +105,7 @@ public class SozlamaActivity extends BaseFragment {
         });
 
         FrameLayout root = new FrameLayout(context);
+        rootView = root;
         root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
         ScrollView scroll = new ScrollView(context);
         scroll.setVerticalScrollBarEnabled(false);
@@ -116,6 +120,12 @@ public class SozlamaActivity extends BaseFragment {
 
     private void build(Context context) {
         list.removeAllViews();
+        final boolean fon = uz.addon.fon.Fon.active(); // addon:fon: the chosen background behind the page, cards on top
+        if (rootView != null) {
+            android.graphics.drawable.Drawable bg = fon ? uz.addon.fon.Fon.screen() : null;
+            if (bg != null) rootView.setBackground(bg); else rootView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+        }
+        fonCell = null;
         codeCell = null;
         decoyCell = null;
         galleryCell = null;
@@ -125,12 +135,22 @@ public class SozlamaActivity extends BaseFragment {
         for (int i = 0; i < SECTIONS.size(); i++) {
             Object o = SECTIONS.get(i);
             if (o instanceof String) {
-                if (!firstSection) list.addView(new ShadowSectionCell(context));
+                if (fon) {
+                    block = new LinearLayout(context);
+                    block.setOrientation(LinearLayout.VERTICAL);
+                    block.setBackground(uz.addon.fon.Fon.card(16));
+                    block.setClipToOutline(true);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                    lp.setMargins(AndroidUtilities.dp(12), AndroidUtilities.dp(firstSection ? 12 : 14), AndroidUtilities.dp(12), 0);
+                    list.addView(block, lp);
+                } else {
+                    if (!firstSection) list.addView(new ShadowSectionCell(context));
+                    block = new LinearLayout(context);
+                    block.setOrientation(LinearLayout.VERTICAL);
+                    block.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    list.addView(block, new LinearLayout.LayoutParams(-1, -2));
+                }
                 firstSection = false;
-                block = new LinearLayout(context);
-                block.setOrientation(LinearLayout.VERTICAL);
-                block.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-                list.addView(block, new LinearLayout.LayoutParams(-1, -2));
                 HeaderCell h = new HeaderCell(context);
                 h.setText((String) o);
                 block.addView(h);
@@ -146,6 +166,13 @@ public class SozlamaActivity extends BaseFragment {
                     block.addView(timeCell(context, Opt.AUTO_CLOSE, "Avtomatik yopish",
                             new int[]{0, 60, 300, 600, 1800, 3600},
                             new String[]{"O‘chiq", "1 daqiqa tegilmasa", "5 daqiqa tegilmasa", "10 daqiqa tegilmasa", "30 daqiqa tegilmasa", "1 soat tegilmasa"}));
+                }
+                if ("Ko‘rinish".equals(o)) {
+                    fonCell = new TextSettingsCell(context);
+                    fonCell.setBackground(Theme.getSelectorDrawable(false));
+                    fonCell.setTextAndValue("Fon rasmi", uz.addon.fon.FonActivity.currentName(), false);
+                    fonCell.setOnClickListener(v -> presentFragment(new uz.addon.fon.FonActivity()));
+                    block.addView(fonCell);
                 }
                 if ("Mini App’lar".equals(o)) {
                     if (uz.addon.miniapp.MiniAppNet.supported()) {
@@ -260,6 +287,10 @@ public class SozlamaActivity extends BaseFragment {
     @Override
     public void onResume() {
         super.onResume();
+        if (list != null && !fonShown.equals(uz.addon.fon.Fon.selected())) { // addon:fon: the background was changed
+            fonShown = uz.addon.fon.Fon.selected();
+            build(list.getContext());
+        }
         refreshSizes();
     }
 

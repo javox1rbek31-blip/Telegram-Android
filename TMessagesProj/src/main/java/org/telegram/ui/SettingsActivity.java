@@ -325,6 +325,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.adapter.setApplyBackground(false);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
+        uz.addon.fon.Fon.applySections(listView, contentView); // addon:fon
         BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -608,6 +609,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public void onResume() {
+        uz.addon.fon.Fon.applySections(listView, contentView); // addon:fon
         super.onResume();
         if (listView.adapter != null) {
             listView.adapter.update(false);

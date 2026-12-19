@@ -3962,6 +3962,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ContentView contentView = new ContentView(context);
         fragmentView = contentView;
+        uz.addon.fon.Fon.applyPage(contentView); // addon:fon
 
         final PointF tmpPoint = new PointF();
         iBlur3Capture = (canvas, position) -> {
@@ -7017,6 +7018,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onResume() {
+        uz.addon.fon.Fon.applyPage(fragmentView); // addon:fon
         super.onResume();
         listViewTick();
         if (dialogStoriesCell != null) {

@@ -6991,6 +6991,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         super.onStart();
         uz.addon.niqob.Niqob.onStart(this); // addon:niqob:start
         uz.addon.vault.Cleaner.ensure(); // addon:vault:cleaner
+        uz.addon.fon.Fon.warm(); // addon:fon
         isStarted = true;
         PipCoordinator.getInstance().onActivityStart(this);
         Browser.bindCustomTabsService(this);
